@@ -1,0 +1,48 @@
+{
+  "name": "@meitohq/node",
+  "version": "0.1.0",
+  "description": "The official Node.js library for the Meito API: one API to read catalogs and change listings across stores and marketplaces.",
+  "author": "Meito <pere@meito.dev>",
+  "license": "MIT",
+  "homepage": "https://meito.dev/docs",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/meitohq/meito-node.git"
+  },
+  "keywords": [
+    "meito",
+    "ecommerce",
+    "shopify",
+    "ebay",
+    "etsy",
+    "woocommerce",
+    "prestashop",
+    "sdk"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "src"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}

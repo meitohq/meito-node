@@ -1,0 +1,1093 @@
+// Generated from the Meito OpenAPI document by @meitohq/contracts (src/sdk/typescript.ts).
+// Do not edit: run `pnpm run contract:generate` in the Meito repository instead.
+import type { RequestOptions, Transport } from "./core.js";
+
+/** The API this SDK was generated from: Meito API 0.1.0. */
+export const API_VERSION = "0.1.0";
+/** Where the API is served. */
+export const DEFAULT_BASE_URL = "https://api.meito.dev";
+
+/** The body of every error response. */
+export type ErrorBody = {
+  /** Stable machine-readable code, such as invalid_request or internal_error. */
+  code: string;
+  /** Short explanation that is safe to show. */
+  message: string;
+  /** Quote this when asking for support. */
+  request_id: string;
+  /** Whether the same request may succeed if sent again. */
+  retryable: boolean;
+  /** Fields to fix, present when the request was rejected. */
+  invalid_fields?: {
+    /** Location of the problem, such as body.items.0.sku or header.idempotency-key. */
+    path: string;
+    /** What is wrong with that field. */
+    message: string;
+  }[];
+  /** A concrete next step for an automated caller. */
+  agent_hint?: string;
+};
+
+/** Response of `GET /v1/health`. */
+export type HealthReadResponse = {
+  /** Always ok while the process is serving. */
+  status: "ok";
+  /** Name of the service. */
+  service: string;
+  /** Server time, ISO 8601 in UTC. */
+  timestamp: string;
+};
+
+/** Response of `GET /v1/stores`. */
+export type StoresListResponse = {
+  /** test calls the sandbox; live calls your connected stores. */
+  mode: "test" | "live";
+  /** The stores this key can reach. */
+  data: {
+    /** Store ID: the connection ID for a live store, stable for the sandbox. */
+    id: string;
+    /** Where the store lives. A test key's sandbox stores report the platform each one stands in for: Shopify, eBay and Etsy. */
+    platform: "sandbox" | "shopify" | "ebay" | "etsy" | "woocommerce" | "prestashop";
+    /** The store's name on its platform. */
+    name: string;
+    /** ISO 4217 code, such as EUR. */
+    currency: string;
+  }[];
+  /** A next step, present when the list is empty. */
+  agent_hint?: string;
+};
+
+/** Response of `GET /v1/connections`. */
+export type ConnectionsListResponse = {
+  /** test calls the sandbox; live calls your connected stores. */
+  mode: "test" | "live";
+  /** Connections, oldest first. */
+  data: {
+    /** Connection ID; the same value is the store_id of its products and stores. */
+    id: string;
+    /** Where the store lives. A test key's sandbox stores report the platform each one stands in for: Shopify, eBay and Etsy. */
+    platform: "sandbox" | "shopify" | "prestashop" | "woocommerce" | "ebay" | "etsy";
+    /** The store's name on its platform; the seller's username on eBay, the shop's name on Etsy. */
+    store_name: string;
+    /** The platform's address for the store: x.myshopify.com for Shopify, the store's URL (https://shop.example.com) for PrestaShop and WooCommerce, null for eBay, where a seller account has no address of its own, and for Etsy, whose shops Meito knows by their numeric ID. */
+    store_domain: string | null;
+    /** connected works; needs_reconnect means the platform refused Meito's access and the merchant must reconnect (open Meito from the Shopify admin, connect the PrestaShop store again with a working webservice key, connect the WooCommerce store again and approve Meito there, or connect the eBay account or Etsy shop again); disconnected means the app was removed. */
+    status: "connected" | "needs_reconnect" | "disconnected";
+    /** Products in Meito's catalog copy of this store. */
+    product_count: number;
+    /** The catalog import: pending or running while the copy is being filled, failed when the last attempt gave up, idle otherwise. Etsy shops are imported again every 5 hours, because Etsy's terms limit how old listing data may be. */
+    import_status: "idle" | "pending" | "running" | "failed";
+    /** When the catalog copy was last completed; null before the first import. An Etsy shop's products leave the API once they are more than 6 hours old. */
+    last_imported_at: string | null;
+  }[];
+  /** A next step, present when the list is empty. */
+  agent_hint?: string;
+};
+
+/** Parameters of `GET /v1/products`. */
+export type ProductsListParams = {
+  /** Only this store's products: a connection ID from GET /v1/connections. */
+  store_id?: string;
+  /** next_cursor from the previous page. */
+  cursor?: string;
+  /** Products per page, 1 to 100; 50 by default. */
+  limit?: number;
+};
+
+/** Response of `GET /v1/products`. */
+export type ProductsListResponse = {
+  /** test calls the sandbox; live calls your connected stores. */
+  mode: "test" | "live";
+  data: {
+    /** Meito's ID for this product in the catalog copy. */
+    id: string;
+    /** The connection the product comes from. */
+    store_id: string;
+    platform: "sandbox" | "shopify" | "prestashop" | "woocommerce" | "ebay" | "etsy";
+    /** The platform's own ID, such as gid://shopify/ProductVariant/1, a PrestaShop product ID with its combination (12 or 12-34), a WooCommerce product or variation ID (123), or an eBay listing ID, with its variation (110000000003/sku%3ASHIRT-M), or sku:<SKU> for an Inventory API item that is not listed, or an Etsy listing ID, with its product for a listing with variations (1500000003-9001). */
+    external_id: string;
+    sku: string | null;
+    /** EAN, UPC or ISBN, when the store has one. */
+    barcode: string | null;
+    title: string;
+    /** Price in the currency's minor unit: 1999 is 19.99 EUR. For PrestaShop, the tax-excluded retail price (with a combination's price impact), as the shop's webservice holds it. For WooCommerce, the current price (the sale price while a sale runs), as the store holds it. */
+    price_minor: number;
+    /** ISO 4217 code. */
+    currency: string;
+    /** Sellable quantity across the store's locations. */
+    stock: number;
+    /** The match linking this product to the same product in other stores (GET /v1/matches), or null. */
+    match_id: string | null;
+  }[];
+  /** Pass as cursor for the next page; null on the last page. */
+  next_cursor: string | null;
+  /** A next step, present when the list is empty. */
+  agent_hint?: string;
+};
+
+/** Parameters of `GET /v1/matches/proposals`. */
+export type MatchesProposalsParams = {
+  /** Only proposals involving this store: a connection ID from GET /v1/connections. */
+  store_id?: string;
+  /** next_cursor from the previous page. */
+  cursor?: string;
+  /** Proposals per page, 1 to 100; 50 by default. */
+  limit?: number;
+};
+
+/** Response of `GET /v1/matches/proposals`. */
+export type MatchesProposalsResponse = {
+  /** test calls the sandbox; live calls your connected stores. */
+  mode: "test" | "live";
+  data: {
+    /** Why Meito proposes it, tried in this order: the same SKU (trimmed, case ignored), the same barcode (as a GTIN: a UPC-A and the EAN-13 it becomes agree), or similar titles. */
+    reason: "sku" | "barcode" | "title";
+    /** 1 for the same SKU or barcode; the share of title words in common for similar titles. */
+    score: number;
+    /** The existing match these products would join, or null for a new match. Its own products are in GET /v1/matches. */
+    match_id: string | null;
+    /** The products not yet matched that this proposal is about. */
+    products: {
+      /** Meito's ID for this product in the catalog copy. */
+      id: string;
+      /** The connection the product comes from. */
+      store_id: string;
+      platform: "sandbox" | "shopify" | "prestashop" | "woocommerce" | "ebay" | "etsy";
+      /** The platform's own ID, such as gid://shopify/ProductVariant/1, a PrestaShop product ID with its combination (12 or 12-34), a WooCommerce product or variation ID (123), or an eBay listing ID, with its variation (110000000003/sku%3ASHIRT-M), or sku:<SKU> for an Inventory API item that is not listed, or an Etsy listing ID, with its product for a listing with variations (1500000003-9001). */
+      external_id: string;
+      sku: string | null;
+      /** EAN, UPC or ISBN, when the store has one. */
+      barcode: string | null;
+      title: string;
+      /** Price in the currency's minor unit: 1999 is 19.99 EUR. For PrestaShop, the tax-excluded retail price (with a combination's price impact), as the shop's webservice holds it. For WooCommerce, the current price (the sale price while a sale runs), as the store holds it. */
+      price_minor: number;
+      /** ISO 4217 code. */
+      currency: string;
+      /** Sellable quantity across the store's locations. */
+      stock: number;
+      /** The match linking this product to the same product in other stores (GET /v1/matches), or null. */
+      match_id: string | null;
+    }[];
+    /** True when a store has more than one product that fits (the same SKU twice, titles about as similar, or two proposals adding the same store to one match): pick one per store and confirm that yourself. */
+    ambiguous: boolean;
+    warnings: Array<"barcodes_differ" | "skus_differ">;
+    /** The entry to send in POST /v1/matches to accept this proposal as it is; null when it is ambiguous. */
+    confirm: {
+      /** Add the products to this match instead of starting a new one. */
+      match_id?: string;
+      /** The same product in different stores, at most one per store. A new match needs products from at least two stores. */
+      product_ids: string[];
+    } | null;
+  }[];
+  /** Pass as cursor for the next page; null on the last page. Proposals are worked out again for each page, so confirming some between pages can shift the rest. */
+  next_cursor: string | null;
+  /** True when the stores hold more than 20000 products: proposals cover the first 20000 by ID. */
+  catalog_truncated: boolean;
+  agent_hint?: string;
+};
+
+/** Parameters of `POST /v1/matches`. */
+export type MatchesConfirmParams = {
+  /** Each entry links one product across stores. All are saved together, or none. */
+  matches: {
+    /** Add the products to this match instead of starting a new one. */
+    match_id?: string;
+    /** The same product in different stores, at most one per store. A new match needs products from at least two stores. */
+    product_ids: string[];
+  }[];
+};
+
+/** Response of `POST /v1/matches`. */
+export type MatchesConfirmResponse = {
+  /** test calls the sandbox; live calls your connected stores. */
+  mode: "test" | "live";
+  /** Each confirmed match, in request order. */
+  data: {
+    id: string;
+    /** ISO 8601 time the match was first confirmed. */
+    created_at: string;
+    /** The product's listing in each store it is matched in, one per store. */
+    listings: {
+      /** Meito's ID for this product in the catalog copy. */
+      id: string;
+      /** The connection the product comes from. */
+      store_id: string;
+      platform: "sandbox" | "shopify" | "prestashop" | "woocommerce" | "ebay" | "etsy";
+      /** The platform's own ID, such as gid://shopify/ProductVariant/1, a PrestaShop product ID with its combination (12 or 12-34), a WooCommerce product or variation ID (123), or an eBay listing ID, with its variation (110000000003/sku%3ASHIRT-M), or sku:<SKU> for an Inventory API item that is not listed, or an Etsy listing ID, with its product for a listing with variations (1500000003-9001). */
+      external_id: string;
+      sku: string | null;
+      /** EAN, UPC or ISBN, when the store has one. */
+      barcode: string | null;
+      title: string;
+      /** Price in the currency's minor unit: 1999 is 19.99 EUR. For PrestaShop, the tax-excluded retail price (with a combination's price impact), as the shop's webservice holds it. For WooCommerce, the current price (the sale price while a sale runs), as the store holds it. */
+      price_minor: number;
+      /** ISO 4217 code. */
+      currency: string;
+      /** Sellable quantity across the store's locations. */
+      stock: number;
+      /** The match linking this product to the same product in other stores (GET /v1/matches), or null. */
+      match_id: string | null;
+    }[];
+    /** Stores this key reaches where the match has no listing yet: where it could be cross-listed. */
+    not_listed_in: string[];
+  }[];
+};
+
+/** Parameters of `GET /v1/matches`. */
+export type MatchesListParams = {
+  /** Only the match this product belongs to. */
+  product_id?: string;
+  /** next_cursor from the previous page. */
+  cursor?: string;
+  /** Matches per page, 1 to 100; 50 by default. */
+  limit?: number;
+};
+
+/** Response of `GET /v1/matches`. */
+export type MatchesListResponse = {
+  /** test calls the sandbox; live calls your connected stores. */
+  mode: "test" | "live";
+  data: {
+    id: string;
+    /** ISO 8601 time the match was first confirmed. */
+    created_at: string;
+    /** The product's listing in each store it is matched in, one per store. */
+    listings: {
+      /** Meito's ID for this product in the catalog copy. */
+      id: string;
+      /** The connection the product comes from. */
+      store_id: string;
+      platform: "sandbox" | "shopify" | "prestashop" | "woocommerce" | "ebay" | "etsy";
+      /** The platform's own ID, such as gid://shopify/ProductVariant/1, a PrestaShop product ID with its combination (12 or 12-34), a WooCommerce product or variation ID (123), or an eBay listing ID, with its variation (110000000003/sku%3ASHIRT-M), or sku:<SKU> for an Inventory API item that is not listed, or an Etsy listing ID, with its product for a listing with variations (1500000003-9001). */
+      external_id: string;
+      sku: string | null;
+      /** EAN, UPC or ISBN, when the store has one. */
+      barcode: string | null;
+      title: string;
+      /** Price in the currency's minor unit: 1999 is 19.99 EUR. For PrestaShop, the tax-excluded retail price (with a combination's price impact), as the shop's webservice holds it. For WooCommerce, the current price (the sale price while a sale runs), as the store holds it. */
+      price_minor: number;
+      /** ISO 4217 code. */
+      currency: string;
+      /** Sellable quantity across the store's locations. */
+      stock: number;
+      /** The match linking this product to the same product in other stores (GET /v1/matches), or null. */
+      match_id: string | null;
+    }[];
+    /** Stores this key reaches where the match has no listing yet: where it could be cross-listed. */
+    not_listed_in: string[];
+  }[];
+  /** Pass as cursor for the next page; null on the last page. */
+  next_cursor: string | null;
+  agent_hint?: string;
+};
+
+/** Parameters of `POST /v1/matches/unlink`. */
+export type MatchesUnlinkParams = {
+  /** Products to take out of their matches. A match left with one product ends. */
+  product_ids: string[];
+};
+
+/** Response of `POST /v1/matches/unlink`. */
+export type MatchesUnlinkResponse = {
+  /** test calls the sandbox; live calls your connected stores. */
+  mode: "test" | "live";
+  /** Products taken out of a match. */
+  unlinked: string[];
+  /** Products that were in no match; nothing changed for them. */
+  not_matched: string[];
+  /** Matches that ended because one product or none was left. */
+  ended_match_ids: string[];
+};
+
+/** Parameters of `POST /v1/changes`. */
+export type ChangesPreviewParams = {
+  /** The store to change: an id from GET /v1/stores. */
+  store_id: string;
+  /** 1 to 250 items, at most 50 of them create. update changes a product's title, price or stock; create adds a new product and listing; end ends a product's listing; relist makes an ended listing active again. A change of more than 50 items is applied in the background by a job. */
+  items: Array<{
+    action: "update";
+    /** The product's id from GET /v1/products. */
+    product_id: string;
+    /** The new values; fields left out stay as they are. */
+    set: {
+      title?: string;
+      /** Price in the currency's minor unit: 1999 is 19.99 EUR. The store's currency applies. */
+      price_minor?: number;
+      /** Sellable quantity. */
+      stock?: number;
+    };
+  } | {
+    action: "create";
+    listing: {
+      /** Must not already exist in the store. */
+      sku: string;
+      /** EAN, UPC or ISBN. */
+      barcode?: string | null;
+      title: string;
+      description?: string;
+      /** Price in the currency's minor unit: 1999 is 19.99 EUR. The store's currency applies. */
+      price_minor: number;
+      /** Sellable quantity. */
+      stock: number;
+    };
+  } | {
+    action: "end";
+    /** The product's id from GET /v1/products. */
+    product_id: string;
+  } | {
+    action: "relist";
+    /** The product's id from GET /v1/products. */
+    product_id: string;
+  }>;
+};
+
+/** Response of `POST /v1/changes`. */
+export type ChangesPreviewResponse = {
+  id: string;
+  /** test calls the sandbox; live calls your connected stores. */
+  mode: "test" | "live";
+  store_id: string;
+  platform: "sandbox" | "shopify" | "ebay" | "etsy" | "woocommerce" | "prestashop";
+  /** undo when the change reverses another one. */
+  kind: "edit" | "undo";
+  /** The change an undo reverses. */
+  undoes: string | null;
+  /** The applied undo that reversed this change. */
+  undone_by: string | null;
+  /** previewed until applied; expired once the preview is too old to apply; stale when the store changed before it was applied; applied, partially_applied or failed once applied. */
+  status: "previewed" | "expired" | "applying" | "applied" | "partially_applied" | "failed" | "stale";
+  /** A price drops by more than 30%: apply only with confirm_large_price_drops true, after the user agrees. */
+  requires_confirmation: boolean;
+  warnings: {
+    /** large_price_drop, ends_new_listing, ends_other_listings, relists_other_listings, not_published or not_undone. */
+    code: string;
+    message: string;
+    /** The item index it is about, when it is about one. */
+    item: number | null;
+  }[];
+  items: {
+    /** Position of the item in the request, from 0. */
+    index: number;
+    action: "update" | "create" | "end" | "relist";
+    /** The product's id; for create, set once the listing exists, null before. */
+    product_id: string | null;
+    /** The listing as the store held it when the change was previewed; null for create. */
+    before: {
+      title: string;
+      price_minor: number;
+      stock: number;
+      status: "active" | "ended";
+    } | null;
+    /** What applying the item leaves. */
+    after: {
+      title: string;
+      price_minor: number;
+      stock: number;
+      status: "active" | "ended";
+    };
+    /** pending until the item is written; a change applied by a job shows each item's result as it goes. */
+    status: "pending" | "applied" | "failed";
+    /** Why the item failed, when it did. */
+    error: {
+      code: string;
+      message: string;
+    } | null;
+  }[];
+  created_at: string;
+  /** Apply the preview before this time. */
+  expires_at: string;
+  applied_at: string | null;
+  /** The job applying this change in the background, once a change of more than 50 items is applied: follow it with GET /v1/jobs?id=. Null otherwise. */
+  job_id: string | null;
+  /** A next step. */
+  agent_hint?: string;
+};
+
+/** Parameters of `GET /v1/changes`. */
+export type ChangesListParams = {
+  /** Only this change. */
+  id?: string;
+  /** Only this store. */
+  store_id?: string;
+  /** next_cursor from the previous page. */
+  cursor?: string;
+  /** Changes per page, 1 to 100; 20 by default. */
+  limit?: number;
+};
+
+/** Response of `GET /v1/changes`. */
+export type ChangesListResponse = {
+  /** test calls the sandbox; live calls your connected stores. */
+  mode: "test" | "live";
+  /** Newest first. */
+  data: {
+    id: string;
+    /** test calls the sandbox; live calls your connected stores. */
+    mode: "test" | "live";
+    store_id: string;
+    platform: "sandbox" | "shopify" | "ebay" | "etsy" | "woocommerce" | "prestashop";
+    /** undo when the change reverses another one. */
+    kind: "edit" | "undo";
+    /** The change an undo reverses. */
+    undoes: string | null;
+    /** The applied undo that reversed this change. */
+    undone_by: string | null;
+    /** previewed until applied; expired once the preview is too old to apply; stale when the store changed before it was applied; applied, partially_applied or failed once applied. */
+    status: "previewed" | "expired" | "applying" | "applied" | "partially_applied" | "failed" | "stale";
+    /** A price drops by more than 30%: apply only with confirm_large_price_drops true, after the user agrees. */
+    requires_confirmation: boolean;
+    warnings: {
+      /** large_price_drop, ends_new_listing, ends_other_listings, relists_other_listings, not_published or not_undone. */
+      code: string;
+      message: string;
+      /** The item index it is about, when it is about one. */
+      item: number | null;
+    }[];
+    items: {
+      /** Position of the item in the request, from 0. */
+      index: number;
+      action: "update" | "create" | "end" | "relist";
+      /** The product's id; for create, set once the listing exists, null before. */
+      product_id: string | null;
+      /** The listing as the store held it when the change was previewed; null for create. */
+      before: {
+        title: string;
+        price_minor: number;
+        stock: number;
+        status: "active" | "ended";
+      } | null;
+      /** What applying the item leaves. */
+      after: {
+        title: string;
+        price_minor: number;
+        stock: number;
+        status: "active" | "ended";
+      };
+      /** pending until the item is written; a change applied by a job shows each item's result as it goes. */
+      status: "pending" | "applied" | "failed";
+      /** Why the item failed, when it did. */
+      error: {
+        code: string;
+        message: string;
+      } | null;
+    }[];
+    created_at: string;
+    /** Apply the preview before this time. */
+    expires_at: string;
+    applied_at: string | null;
+    /** The job applying this change in the background, once a change of more than 50 items is applied: follow it with GET /v1/jobs?id=. Null otherwise. */
+    job_id: string | null;
+    /** A next step. */
+    agent_hint?: string;
+  }[];
+  /** Pass as cursor for the next page; null on the last page. */
+  next_cursor: string | null;
+};
+
+/** Parameters of `POST /v1/changes/apply`. */
+export type ChangesApplyParams = {
+  /** The previewed change to apply. */
+  change_id: string;
+  /** Send true only after the user agreed to the price drops of more than 30% the preview shows. */
+  confirm_large_price_drops?: boolean;
+};
+
+/** Response of `POST /v1/changes/apply`. */
+export type ChangesApplyResponse = {
+  id: string;
+  /** test calls the sandbox; live calls your connected stores. */
+  mode: "test" | "live";
+  store_id: string;
+  platform: "sandbox" | "shopify" | "ebay" | "etsy" | "woocommerce" | "prestashop";
+  /** undo when the change reverses another one. */
+  kind: "edit" | "undo";
+  /** The change an undo reverses. */
+  undoes: string | null;
+  /** The applied undo that reversed this change. */
+  undone_by: string | null;
+  /** previewed until applied; expired once the preview is too old to apply; stale when the store changed before it was applied; applied, partially_applied or failed once applied. */
+  status: "previewed" | "expired" | "applying" | "applied" | "partially_applied" | "failed" | "stale";
+  /** A price drops by more than 30%: apply only with confirm_large_price_drops true, after the user agrees. */
+  requires_confirmation: boolean;
+  warnings: {
+    /** large_price_drop, ends_new_listing, ends_other_listings, relists_other_listings, not_published or not_undone. */
+    code: string;
+    message: string;
+    /** The item index it is about, when it is about one. */
+    item: number | null;
+  }[];
+  items: {
+    /** Position of the item in the request, from 0. */
+    index: number;
+    action: "update" | "create" | "end" | "relist";
+    /** The product's id; for create, set once the listing exists, null before. */
+    product_id: string | null;
+    /** The listing as the store held it when the change was previewed; null for create. */
+    before: {
+      title: string;
+      price_minor: number;
+      stock: number;
+      status: "active" | "ended";
+    } | null;
+    /** What applying the item leaves. */
+    after: {
+      title: string;
+      price_minor: number;
+      stock: number;
+      status: "active" | "ended";
+    };
+    /** pending until the item is written; a change applied by a job shows each item's result as it goes. */
+    status: "pending" | "applied" | "failed";
+    /** Why the item failed, when it did. */
+    error: {
+      code: string;
+      message: string;
+    } | null;
+  }[];
+  created_at: string;
+  /** Apply the preview before this time. */
+  expires_at: string;
+  applied_at: string | null;
+  /** The job applying this change in the background, once a change of more than 50 items is applied: follow it with GET /v1/jobs?id=. Null otherwise. */
+  job_id: string | null;
+  /** A next step. */
+  agent_hint?: string;
+};
+
+/** Parameters of `POST /v1/changes/undo`. */
+export type ChangesUndoParams = {
+  /** The applied change to reverse. */
+  change_id: string;
+};
+
+/** Response of `POST /v1/changes/undo`. */
+export type ChangesUndoResponse = {
+  id: string;
+  /** test calls the sandbox; live calls your connected stores. */
+  mode: "test" | "live";
+  store_id: string;
+  platform: "sandbox" | "shopify" | "ebay" | "etsy" | "woocommerce" | "prestashop";
+  /** undo when the change reverses another one. */
+  kind: "edit" | "undo";
+  /** The change an undo reverses. */
+  undoes: string | null;
+  /** The applied undo that reversed this change. */
+  undone_by: string | null;
+  /** previewed until applied; expired once the preview is too old to apply; stale when the store changed before it was applied; applied, partially_applied or failed once applied. */
+  status: "previewed" | "expired" | "applying" | "applied" | "partially_applied" | "failed" | "stale";
+  /** A price drops by more than 30%: apply only with confirm_large_price_drops true, after the user agrees. */
+  requires_confirmation: boolean;
+  warnings: {
+    /** large_price_drop, ends_new_listing, ends_other_listings, relists_other_listings, not_published or not_undone. */
+    code: string;
+    message: string;
+    /** The item index it is about, when it is about one. */
+    item: number | null;
+  }[];
+  items: {
+    /** Position of the item in the request, from 0. */
+    index: number;
+    action: "update" | "create" | "end" | "relist";
+    /** The product's id; for create, set once the listing exists, null before. */
+    product_id: string | null;
+    /** The listing as the store held it when the change was previewed; null for create. */
+    before: {
+      title: string;
+      price_minor: number;
+      stock: number;
+      status: "active" | "ended";
+    } | null;
+    /** What applying the item leaves. */
+    after: {
+      title: string;
+      price_minor: number;
+      stock: number;
+      status: "active" | "ended";
+    };
+    /** pending until the item is written; a change applied by a job shows each item's result as it goes. */
+    status: "pending" | "applied" | "failed";
+    /** Why the item failed, when it did. */
+    error: {
+      code: string;
+      message: string;
+    } | null;
+  }[];
+  created_at: string;
+  /** Apply the preview before this time. */
+  expires_at: string;
+  applied_at: string | null;
+  /** The job applying this change in the background, once a change of more than 50 items is applied: follow it with GET /v1/jobs?id=. Null otherwise. */
+  job_id: string | null;
+  /** A next step. */
+  agent_hint?: string;
+};
+
+/** Parameters of `GET /v1/jobs`. */
+export type JobsReadParams = {
+  /** The job's id: job_id of a change applied in the background. */
+  id: string;
+};
+
+/** Response of `GET /v1/jobs`. */
+export type JobsReadResponse = {
+  id: string;
+  /** test calls the sandbox; live calls your connected stores. */
+  mode: "test" | "live";
+  /** change_apply applies a change of more than 50 items; catalog_import refreshes a store's catalog copy. */
+  kind: "change_apply" | "catalog_import";
+  /** The store it works on, as in GET /v1/stores. */
+  store_id: string;
+  /** The change a change_apply job applies; null for other kinds. */
+  change_id: string | null;
+  /** queued until a worker takes it (it may run in several sittings, queued in between), then succeeded once done, failed when it gave up, or cancelled when its store went away. A succeeded change_apply job can still have failed items. */
+  state: "queued" | "running" | "succeeded" | "failed" | "cancelled";
+  /** A change_apply job's items so far; null for other kinds. */
+  progress: {
+    /** Items in the change. */
+    total: number;
+    /** Items written to the store. */
+    applied: number;
+    /** Items that were not written; GET /v1/changes?id= says why for each. */
+    failed: number;
+    /** Items not written yet. */
+    pending: number;
+  } | null;
+  /** Why the job failed, or the last failure it is waiting to retry: change_stale when the store changed since the preview (nothing was written), or a platform error code. */
+  error_code: string | null;
+  /** When a queued job runs next; null otherwise. */
+  next_run_at: string | null;
+  created_at: string;
+  updated_at: string;
+  finished_at: string | null;
+  /** A next step. */
+  agent_hint?: string;
+};
+
+/** Response of `GET /v1/keys`. */
+export type KeysListResponse = {
+  /** Keys of this mode, oldest first. */
+  data: {
+    /** Key ID; use it to revoke the key. */
+    id: string;
+    /** The label given at creation. */
+    name: string;
+    /** test calls the sandbox; live calls your connected stores. */
+    mode: "test" | "live";
+    /** The secret's last four characters, to recognise it. */
+    last_four: string;
+    /** ISO 8601, UTC. */
+    created_at: string;
+    /** Last authenticated request, to the minute; null if never used. */
+    last_used_at: string | null;
+    /** When the key stopped working; null while it is active. */
+    revoked_at: string | null;
+  }[];
+};
+
+/** Parameters of `POST /v1/keys`. */
+export type KeysCreateParams = {
+  /** A label to tell keys apart, such as the app that uses it. */
+  name: string;
+};
+
+/** Response of `POST /v1/keys`. */
+export type KeysCreateResponse = {
+  /** Key ID; use it to revoke the key. */
+  id: string;
+  /** The label given at creation. */
+  name: string;
+  /** test calls the sandbox; live calls your connected stores. */
+  mode: "test" | "live";
+  /** The secret's last four characters, to recognise it. */
+  last_four: string;
+  /** ISO 8601, UTC. */
+  created_at: string;
+  /** Last authenticated request, to the minute; null if never used. */
+  last_used_at: string | null;
+  /** When the key stopped working; null while it is active. */
+  revoked_at: string | null;
+  /** The key itself, such as mk_test_…. Returned once: it is not stored and an idempotent replay omits it. */
+  secret?: string;
+};
+
+/** Parameters of `POST /v1/keys/revoke`. */
+export type KeysRevokeParams = {
+  /** ID of the key to revoke. */
+  id: string;
+};
+
+/** Response of `POST /v1/keys/revoke`. */
+export type KeysRevokeResponse = {
+  /** Key ID; use it to revoke the key. */
+  id: string;
+  /** The label given at creation. */
+  name: string;
+  /** test calls the sandbox; live calls your connected stores. */
+  mode: "test" | "live";
+  /** The secret's last four characters, to recognise it. */
+  last_four: string;
+  /** ISO 8601, UTC. */
+  created_at: string;
+  /** Last authenticated request, to the minute; null if never used. */
+  last_used_at: string | null;
+  /** When the key stopped working; null while it is active. */
+  revoked_at: string | null;
+};
+
+/** Every operation by its operation ID, with its parameters and response. */
+export type Operations = {
+  "health.read": {
+    params: undefined;
+    response: HealthReadResponse;
+  };
+  "stores.list": {
+    params: undefined;
+    response: StoresListResponse;
+  };
+  "connections.list": {
+    params: undefined;
+    response: ConnectionsListResponse;
+  };
+  "products.list": {
+    params: ProductsListParams;
+    response: ProductsListResponse;
+  };
+  "matches.proposals": {
+    params: MatchesProposalsParams;
+    response: MatchesProposalsResponse;
+  };
+  "matches.confirm": {
+    params: MatchesConfirmParams;
+    response: MatchesConfirmResponse;
+  };
+  "matches.list": {
+    params: MatchesListParams;
+    response: MatchesListResponse;
+  };
+  "matches.unlink": {
+    params: MatchesUnlinkParams;
+    response: MatchesUnlinkResponse;
+  };
+  "changes.preview": {
+    params: ChangesPreviewParams;
+    response: ChangesPreviewResponse;
+  };
+  "changes.list": {
+    params: ChangesListParams;
+    response: ChangesListResponse;
+  };
+  "changes.apply": {
+    params: ChangesApplyParams;
+    response: ChangesApplyResponse;
+  };
+  "changes.undo": {
+    params: ChangesUndoParams;
+    response: ChangesUndoResponse;
+  };
+  "jobs.read": {
+    params: JobsReadParams;
+    response: JobsReadResponse;
+  };
+  "keys.list": {
+    params: undefined;
+    response: KeysListResponse;
+  };
+  "keys.create": {
+    params: KeysCreateParams;
+    response: KeysCreateResponse;
+  };
+  "keys.revoke": {
+    params: KeysRevokeParams;
+    response: KeysRevokeResponse;
+  };
+};
+
+/** The client's resources, one method per operation, named by its operation ID. */
+export function createResources(transport: Transport) {
+  return {
+    health: {
+      /**
+       * Check that the service is running (`GET /v1/health`).
+       *
+       * Reports process health only. It does not check the database or any platform, and needs no credentials.
+       */
+      read: (options?: RequestOptions): Promise<HealthReadResponse> =>
+        transport.request({
+          method: "GET",
+          path: "/v1/health",
+          options,
+        }),
+    },
+    stores: {
+      /**
+       * List stores (`GET /v1/stores`).
+       *
+       * A test key lists the sandbox's fake stores. A live key lists the workspace's connected stores that currently work; see GET /v1/connections for every connection and its status.
+       *
+       * Fails with a `MeitoError` whose `status` is:
+       * - 401: The API key is missing or invalid.
+       */
+      list: (options?: RequestOptions): Promise<StoresListResponse> =>
+        transport.request({
+          method: "GET",
+          path: "/v1/stores",
+          options,
+        }),
+    },
+    connections: {
+      /**
+       * List connections (`GET /v1/connections`).
+       *
+       * A live key lists the stores connected to the workspace, with their status and catalog import. A test key lists the sandbox's fake stores, always connected. Connect a Shopify, PrestaShop or WooCommerce store from the dashboard.
+       *
+       * Fails with a `MeitoError` whose `status` is:
+       * - 401: The API key is missing or invalid.
+       */
+      list: (options?: RequestOptions): Promise<ConnectionsListResponse> =>
+        transport.request({
+          method: "GET",
+          path: "/v1/connections",
+          options,
+        }),
+    },
+    products: {
+      /**
+       * List products (`GET /v1/products`).
+       *
+       * Products from Meito's catalog copy of your stores: title, price, stock, SKU, barcode, the platform's ID and the match linking it to other stores. A live key reads the copy of the workspace's connected stores, filled by an import when a store is linked; a test key reads the sandbox's fake stores.
+       *
+       * Fails with a `MeitoError` whose `status` is:
+       * - 400: The request is invalid. See invalid_fields.
+       * - 401: The API key is missing or invalid.
+       * - 404: store_id names no store this key can reach.
+       */
+      list: (params?: ProductsListParams, options?: RequestOptions): Promise<ProductsListResponse> =>
+        transport.request({
+          method: "GET",
+          path: "/v1/products",
+          query: params,
+          options,
+        }),
+    },
+    matches: {
+      /**
+       * Propose matches (`GET /v1/matches/proposals`).
+       *
+       * Products that look like the same product in different stores, among those not yet matched: first by SKU, then by barcode, then by similar titles, so products without a SKU (common on Etsy) are still found. Meito never links them by itself: confirm a proposal by sending its confirm entry to POST /v1/matches. An ambiguous proposal has more than one product in a store; choose one per store first.
+       *
+       * Fails with a `MeitoError` whose `status` is:
+       * - 400: The request is invalid. See invalid_fields.
+       * - 401: The API key is missing or invalid.
+       * - 404: store_id names no store this key can reach.
+       */
+      proposals: (params?: MatchesProposalsParams, options?: RequestOptions): Promise<MatchesProposalsResponse> =>
+        transport.request({
+          method: "GET",
+          path: "/v1/matches/proposals",
+          query: params,
+          options,
+        }),
+      /**
+       * Confirm matches (`POST /v1/matches`).
+       *
+       * Link the same product across stores, one product per store: a new match, or more stores for an existing one (match_id). Confirm many at once; all are saved or none. Confirming products that are already matched together changes nothing and returns their match.
+       *
+       * Fails with a `MeitoError` whose `status` is:
+       * - 400: The request is invalid. See invalid_fields.
+       * - 401: The API key is missing or invalid.
+       * - 404: A product or match_id is not in this key's catalog (product_not_found, match_not_found).
+       * - 409: A request with this Idempotency-Key is still running. Retry shortly. Or: A product is already in another match (product_already_matched: unlink it first), or two products are in the same store (store_already_in_match).
+       * - 422: This Idempotency-Key was already used with a different request.
+       */
+      confirm: (params: MatchesConfirmParams, options?: RequestOptions): Promise<MatchesConfirmResponse> =>
+        transport.request({
+          method: "POST",
+          path: "/v1/matches",
+          body: params,
+          options,
+        }),
+      /**
+       * List matches (`GET /v1/matches`).
+       *
+       * Confirmed matches: each product with its listing in every store it is matched in, and the stores where it is not listed yet.
+       *
+       * Fails with a `MeitoError` whose `status` is:
+       * - 400: The request is invalid. See invalid_fields.
+       * - 401: The API key is missing or invalid.
+       */
+      list: (params?: MatchesListParams, options?: RequestOptions): Promise<MatchesListResponse> =>
+        transport.request({
+          method: "GET",
+          path: "/v1/matches",
+          query: params,
+          options,
+        }),
+      /**
+       * Unlink products (`POST /v1/matches/unlink`).
+       *
+       * Take products out of their matches, for a match that was wrong. A match left with a single product ends. Products in no match are reported and left alone.
+       *
+       * Fails with a `MeitoError` whose `status` is:
+       * - 400: The request is invalid. See invalid_fields.
+       * - 401: The API key is missing or invalid.
+       * - 409: A request with this Idempotency-Key is still running. Retry shortly.
+       * - 422: This Idempotency-Key was already used with a different request.
+       */
+      unlink: (params: MatchesUnlinkParams, options?: RequestOptions): Promise<MatchesUnlinkResponse> =>
+        transport.request({
+          method: "POST",
+          path: "/v1/matches/unlink",
+          body: params,
+          options,
+        }),
+    },
+    changes: {
+      /**
+       * Preview a change (`POST /v1/changes`).
+       *
+       * Every write to a store starts here. Meito reads the listings from the live store and returns the change unapplied: each item's values before and after, warnings, and whether a price drop of more than 30% needs confirming. Nothing is written until POST /v1/changes/apply. Show the preview to the user before applying it. A test key changes the sandbox; a live key changes a connected store (Shopify today).
+       *
+       * Fails with a `MeitoError` whose `status` is:
+       * - 400: The request is invalid. See invalid_fields.
+       * - 401: The API key is missing or invalid.
+       * - 404: store_id names no store this key can reach.
+       * - 409: A request with this Idempotency-Key is still running. Retry shortly.
+       * - 422: This Idempotency-Key was already used with a different request.
+       */
+      preview: (params: ChangesPreviewParams, options?: RequestOptions): Promise<ChangesPreviewResponse> =>
+        transport.request({
+          method: "POST",
+          path: "/v1/changes",
+          body: params,
+          options,
+        }),
+      /**
+       * List changes (`GET /v1/changes`).
+       *
+       * The workspace's changes for this key's mode, newest first, with each item's result. Pass id for one change.
+       *
+       * Fails with a `MeitoError` whose `status` is:
+       * - 400: The request is invalid. See invalid_fields.
+       * - 401: The API key is missing or invalid.
+       * - 404: id names no change this key can reach.
+       */
+      list: (params?: ChangesListParams, options?: RequestOptions): Promise<ChangesListResponse> =>
+        transport.request({
+          method: "GET",
+          path: "/v1/changes",
+          query: params,
+          options,
+        }),
+      /**
+       * Apply a change (`POST /v1/changes/apply`).
+       *
+       * Applies a previewed change once the user has confirmed it. Meito reads the listings again first: if the store changed since the preview, nothing is written and the change becomes stale (preview again). A change of up to 50 items is applied in this request and each item's result is returned. A bigger one is applied in the background: the answer is the change with status applying and a job_id, the job starts within a minute and writes at the store's rate limit, and GET /v1/jobs?id= shows its progress while GET /v1/changes?id= shows each item's result. A store applies one change at a time, so each change reads the store only after the one before it has written: while another change of the store is being applied (in a request, or in the background until its job ends), apply answers a retryable 409 store_busy and the preview stays valid. A change applies once; a retry with the same Idempotency-Key returns the first result. When the platform does not confirm a write, the answer is a retryable 503 change_outcome_unknown: the change keeps its store for a minute, since the platform may still run the write, then apply the same change again and Meito finishes it from what the store holds.
+       *
+       * Fails with a `MeitoError` whose `status` is:
+       * - 400: The request is invalid. See invalid_fields.
+       * - 401: The API key is missing or invalid.
+       * - 404: No change with this id exists for this key's workspace and mode.
+       * - 409: A request with this Idempotency-Key is still running. Retry shortly. Or: The change was already applied (or failed), is being applied, has expired, the store changed since the preview, or the store is applying another change (store_busy, retryable).
+       * - 422: This Idempotency-Key was already used with a different request.
+       */
+      apply: (params: ChangesApplyParams, options?: RequestOptions): Promise<ChangesApplyResponse> =>
+        transport.request({
+          method: "POST",
+          path: "/v1/changes/apply",
+          body: params,
+          options,
+        }),
+      /**
+       * Preview an undo (`POST /v1/changes/undo`).
+       *
+       * Previews the reversal of an applied change as a new change, which POST /v1/changes/apply applies like any other. Only items the store still holds as the change left them are reversed; the others are listed in warnings as not_undone. Undoing a created listing ends it (it is not deleted); undoing an end relists it.
+       *
+       * Fails with a `MeitoError` whose `status` is:
+       * - 400: The request is invalid. See invalid_fields.
+       * - 401: The API key is missing or invalid.
+       * - 404: No change with this id exists for this key's workspace and mode.
+       * - 409: A request with this Idempotency-Key is still running. Retry shortly. Or: The change was not applied, was already undone, or nothing it did is still in place.
+       * - 422: This Idempotency-Key was already used with a different request.
+       */
+      undo: (params: ChangesUndoParams, options?: RequestOptions): Promise<ChangesUndoResponse> =>
+        transport.request({
+          method: "POST",
+          path: "/v1/changes/undo",
+          body: params,
+          options,
+        }),
+    },
+    jobs: {
+      /**
+       * Read a job (`GET /v1/jobs`).
+       *
+       * Progress of background work, such as a change of more than 50 items being applied (job_id on the change). Read it again every few seconds until its state is succeeded, failed or cancelled; each item's result is on the change, GET /v1/changes?id=. Jobs write at each store's rate limit, one job per store at a time, so two stores' jobs run side by side.
+       *
+       * Fails with a `MeitoError` whose `status` is:
+       * - 400: The request is invalid. See invalid_fields.
+       * - 401: The API key is missing or invalid.
+       * - 404: id names no job this key can reach.
+       */
+      read: (params: JobsReadParams, options?: RequestOptions): Promise<JobsReadResponse> =>
+        transport.request({
+          method: "GET",
+          path: "/v1/jobs",
+          query: params,
+          options,
+        }),
+    },
+    keys: {
+      /**
+       * List API keys (`GET /v1/keys`).
+       *
+       * Lists the workspace's keys of the same mode as the calling key, including revoked ones. Secrets are never returned.
+       *
+       * Fails with a `MeitoError` whose `status` is:
+       * - 401: The API key is missing or invalid.
+       */
+      list: (options?: RequestOptions): Promise<KeysListResponse> =>
+        transport.request({
+          method: "GET",
+          path: "/v1/keys",
+          options,
+        }),
+      /**
+       * Create an API key (`POST /v1/keys`).
+       *
+       * Creates a key of the same mode as the calling key; a test key cannot create a live one. Store the secret when it is returned: it is shown only in this response.
+       *
+       * Fails with a `MeitoError` whose `status` is:
+       * - 400: The request is invalid. See invalid_fields.
+       * - 401: The API key is missing or invalid.
+       * - 409: A request with this Idempotency-Key is still running. Retry shortly. Or: The workspace already has the maximum number of active keys of this mode; revoke one first.
+       * - 422: This Idempotency-Key was already used with a different request.
+       */
+      create: (params: KeysCreateParams, options?: RequestOptions): Promise<KeysCreateResponse> =>
+        transport.request({
+          method: "POST",
+          path: "/v1/keys",
+          body: params,
+          options,
+        }),
+      /**
+       * Revoke an API key (`POST /v1/keys/revoke`).
+       *
+       * Revokes a key of the same mode as the calling key; it stops working at once. Revoking a revoked key returns it unchanged. A key may revoke itself.
+       *
+       * Fails with a `MeitoError` whose `status` is:
+       * - 400: The request is invalid. See invalid_fields.
+       * - 401: The API key is missing or invalid.
+       * - 404: No key with this ID exists in this workspace and mode.
+       * - 409: A request with this Idempotency-Key is still running. Retry shortly.
+       * - 422: This Idempotency-Key was already used with a different request.
+       */
+      revoke: (params: KeysRevokeParams, options?: RequestOptions): Promise<KeysRevokeResponse> =>
+        transport.request({
+          method: "POST",
+          path: "/v1/keys/revoke",
+          body: params,
+          options,
+        }),
+    },
+  };
+}
