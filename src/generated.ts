@@ -303,7 +303,7 @@ export type MatchesUnlinkResponse = {
 export type ChangesPreviewParams = {
   /** The store to change: an id from GET /v1/stores. */
   store_id: string;
-  /** 1 to 250 items, at most 50 of them create. update changes a product's title, price or stock; create adds a new product and listing; end ends a product's listing; relist makes an ended listing active again. A change of more than 50 items is applied in the background by a job. */
+  /** 1 to 250 items, at most 50 of them create. update changes a product's title, price or stock; create adds a new product and listing (on Shopify it is published to the Online Store, and a not_published warning says when the store cannot publish it); end ends a product's listing; relist makes an ended listing active again. A change of more than 50 items is applied in the background by a job. */
   items: Array<{
     action: "update";
     /** The product's id from GET /v1/products. */
@@ -945,7 +945,7 @@ export function createResources(transport: Transport) {
       /**
        * Preview a change (`POST /v1/changes`).
        *
-       * Every write to a store starts here. Meito reads the listings from the live store and returns the change unapplied: each item's values before and after, warnings, and whether a price drop of more than 30% needs confirming. Nothing is written until POST /v1/changes/apply. Show the preview to the user before applying it. A test key changes the sandbox; a live key changes a connected store (Shopify today).
+       * Every write to a store starts here. Meito reads the listings from the live store and returns the change unapplied: each item's values before and after, warnings, and whether a price drop of more than 30% needs confirming. Nothing is written until POST /v1/changes/apply. Show the preview to the user before applying it. A test key changes the sandbox; a live key changes a connected Shopify or WooCommerce store (other platforms answer 422 platform_writes_unavailable for now).
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 400: The request is invalid. See invalid_fields.
