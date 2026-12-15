@@ -104,7 +104,7 @@ export type ProductsListResponse = {
     /** The connection the product comes from. */
     store_id: string;
     platform: "sandbox" | "shopify" | "prestashop" | "woocommerce" | "ebay" | "etsy";
-    /** The platform's own ID, such as gid://shopify/ProductVariant/1, a PrestaShop product ID with its combination (12 or 12-34), a WooCommerce product or variation ID (123), or an eBay listing ID, with its variation (110000000003/sku%3ASHIRT-M), or sku:<SKU> for an Inventory API item that is not listed, or an Etsy listing ID, with its product for a listing with variations (1500000003-9001). */
+    /** The platform's own ID, such as gid://shopify/ProductVariant/1, a PrestaShop product ID with its combination (12 or 12-34), a WooCommerce product or variation ID (123), or an eBay listing ID, with its variation (110000000003/sku%3ASHIRT-M), or sku:<SKU> for an Inventory API item that is not listed, or an Etsy listing ID, with its variation's option value IDs for a listing with variations (1500000003-10001, or 1500000003-10001_60001 for two options). */
     external_id: string;
     sku: string | null;
     /** EAN, UPC or ISBN, when the store has one. */
@@ -153,7 +153,7 @@ export type MatchesProposalsResponse = {
       /** The connection the product comes from. */
       store_id: string;
       platform: "sandbox" | "shopify" | "prestashop" | "woocommerce" | "ebay" | "etsy";
-      /** The platform's own ID, such as gid://shopify/ProductVariant/1, a PrestaShop product ID with its combination (12 or 12-34), a WooCommerce product or variation ID (123), or an eBay listing ID, with its variation (110000000003/sku%3ASHIRT-M), or sku:<SKU> for an Inventory API item that is not listed, or an Etsy listing ID, with its product for a listing with variations (1500000003-9001). */
+      /** The platform's own ID, such as gid://shopify/ProductVariant/1, a PrestaShop product ID with its combination (12 or 12-34), a WooCommerce product or variation ID (123), or an eBay listing ID, with its variation (110000000003/sku%3ASHIRT-M), or sku:<SKU> for an Inventory API item that is not listed, or an Etsy listing ID, with its variation's option value IDs for a listing with variations (1500000003-10001, or 1500000003-10001_60001 for two options). */
       external_id: string;
       sku: string | null;
       /** EAN, UPC or ISBN, when the store has one. */
@@ -213,7 +213,7 @@ export type MatchesConfirmResponse = {
       /** The connection the product comes from. */
       store_id: string;
       platform: "sandbox" | "shopify" | "prestashop" | "woocommerce" | "ebay" | "etsy";
-      /** The platform's own ID, such as gid://shopify/ProductVariant/1, a PrestaShop product ID with its combination (12 or 12-34), a WooCommerce product or variation ID (123), or an eBay listing ID, with its variation (110000000003/sku%3ASHIRT-M), or sku:<SKU> for an Inventory API item that is not listed, or an Etsy listing ID, with its product for a listing with variations (1500000003-9001). */
+      /** The platform's own ID, such as gid://shopify/ProductVariant/1, a PrestaShop product ID with its combination (12 or 12-34), a WooCommerce product or variation ID (123), or an eBay listing ID, with its variation (110000000003/sku%3ASHIRT-M), or sku:<SKU> for an Inventory API item that is not listed, or an Etsy listing ID, with its variation's option value IDs for a listing with variations (1500000003-10001, or 1500000003-10001_60001 for two options). */
       external_id: string;
       sku: string | null;
       /** EAN, UPC or ISBN, when the store has one. */
@@ -258,7 +258,7 @@ export type MatchesListResponse = {
       /** The connection the product comes from. */
       store_id: string;
       platform: "sandbox" | "shopify" | "prestashop" | "woocommerce" | "ebay" | "etsy";
-      /** The platform's own ID, such as gid://shopify/ProductVariant/1, a PrestaShop product ID with its combination (12 or 12-34), a WooCommerce product or variation ID (123), or an eBay listing ID, with its variation (110000000003/sku%3ASHIRT-M), or sku:<SKU> for an Inventory API item that is not listed, or an Etsy listing ID, with its product for a listing with variations (1500000003-9001). */
+      /** The platform's own ID, such as gid://shopify/ProductVariant/1, a PrestaShop product ID with its combination (12 or 12-34), a WooCommerce product or variation ID (123), or an eBay listing ID, with its variation (110000000003/sku%3ASHIRT-M), or sku:<SKU> for an Inventory API item that is not listed, or an Etsy listing ID, with its variation's option value IDs for a listing with variations (1500000003-10001, or 1500000003-10001_60001 for two options). */
       external_id: string;
       sku: string | null;
       /** EAN, UPC or ISBN, when the store has one. */
@@ -945,7 +945,7 @@ export function createResources(transport: Transport) {
       /**
        * Preview a change (`POST /v1/changes`).
        *
-       * Every write to a store starts here. Meito reads the listings from the live store and returns the change unapplied: each item's values before and after, warnings, and whether a price drop of more than 30% needs confirming. Nothing is written until POST /v1/changes/apply. Show the preview to the user before applying it. A test key changes the sandbox; a live key changes a connected Shopify, WooCommerce, PrestaShop (8.0 or later) or eBay store (Etsy answers 422 platform_writes_unavailable for now, and eBay refuses create items).
+       * Every write to a store starts here. Meito reads the listings from the live store and returns the change unapplied: each item's values before and after, warnings, and whether a price drop of more than 30% needs confirming. Nothing is written until POST /v1/changes/apply. Show the preview to the user before applying it. A test key changes the sandbox; a live key changes a connected Shopify, WooCommerce, PrestaShop (8.0 or later), eBay or Etsy store (eBay and Etsy refuse create items for now).
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 400: The request is invalid. See invalid_fields.
