@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://meito.dev/brand/meito-logo-on-dark.svg">
+  <img src="https://meito.dev/brand/meito-logo.svg" alt="Meito" height="40">
+</picture>
+
 # Meito Node.js SDK
 
 The official Node.js library for the [Meito API](https://meito.dev/docs), written in TypeScript:
