@@ -125,6 +125,47 @@ export type ProductsListResponse = {
   agent_hint?: string;
 };
 
+/** Parameters of `GET /v1/feeds`. */
+export type FeedsReadParams = {
+  /** The store to export: a connection ID from GET /v1/connections (Shopify, WooCommerce or PrestaShop), or a sandbox store with a test key. */
+  store_id: string;
+  /** meta (Facebook and Instagram catalogs), tiktok (TikTok Ads catalogs, not TikTok Shop) or pinterest (Pinterest catalogs). */
+  channel: "meta" | "tiktok" | "pinterest";
+  /** next_cursor from the previous page. */
+  cursor?: string;
+  /** Products per page, 1 to 200; 100 by default. */
+  limit?: number;
+};
+
+/** Response of `GET /v1/feeds`. */
+export type FeedsReadResponse = {
+  /** test calls the sandbox; live calls your connected stores. */
+  mode: "test" | "live";
+  store_id: string;
+  /** meta (Facebook and Instagram catalogs), tiktok (TikTok Ads catalogs, not TikTok Shop) or pinterest (Pinterest catalogs). */
+  channel: "meta" | "tiktok" | "pinterest";
+  /** This page as a CSV file in the channel's format: UTF-8, comma-separated, a header row, then one line per product (no value spans lines). For a store of several pages, keep the first page's header and append every later page without its first line. */
+  csv: string;
+  /** Products in csv, not counting the header. */
+  rows: number;
+  /** Products of this page left out of csv, and why. */
+  skipped: {
+    /** The product's id, as in GET /v1/products. */
+    product_id: string;
+    title: string;
+    /** What the channel requires and the store does not give: link when shoppers cannot see the product (a draft, a disabled product, one not on the Shopify Online Store), image_link when it has no image, price when it is zero. */
+    missing: Array<"link" | "image_link" | "price">;
+  }[];
+  /** When Meito last finished reading the store, which is what the feed shows; null for a sandbox store or before the first import. */
+  last_imported_at: string | null;
+  /** Things to check before uploading the file, such as how the platform's prices relate to the product page. Empty when there are none. */
+  notices: string[];
+  /** Pass as cursor for the next page; null on the last page. */
+  next_cursor: string | null;
+  /** A next step, when there is one. */
+  agent_hint?: string;
+};
+
 /** Parameters of `GET /v1/matches/proposals`. */
 export type MatchesProposalsParams = {
   /** Only proposals involving this store: a connection ID from GET /v1/connections. */
@@ -752,6 +793,10 @@ export type Operations = {
     params: ProductsListParams;
     response: ProductsListResponse;
   };
+  "feeds.read": {
+    params: FeedsReadParams;
+    response: FeedsReadResponse;
+  };
   "matches.proposals": {
     params: MatchesProposalsParams;
     response: MatchesProposalsResponse;
@@ -865,6 +910,25 @@ export function createResources(transport: Transport) {
         transport.request({
           method: "GET",
           path: "/v1/products",
+          query: params,
+          options,
+        }),
+    },
+    feeds: {
+      /**
+       * Export a catalog feed (`GET /v1/feeds`).
+       *
+       * One store's products as a catalog feed for Meta, TikTok or Pinterest, ready to upload in the channel's catalog manager. Columns: id (sku_id for TikTok), title, description, availability (in stock or out of stock), condition (always new), price (19.99 EUR), link, image_link, brand, item_group_id (the product a variant belongs to) and gtin (the barcode, when it is all digits). Built from Meito's catalog copy as of the store's last import: a description falls back to the title and a brand to the store's name, and a product shoppers cannot see, or without an image or a price, is left out and listed in skipped. Shopify, WooCommerce and PrestaShop stores only: eBay and Etsy listings cannot be exported (their API terms), and Google Shopping is not a channel.
+       *
+       * Fails with a `MeitoError` whose `status` is:
+       * - 400: The request is invalid. See invalid_fields.
+       * - 401: The API key is missing or invalid.
+       * - 404: store_id names no store this key can reach.
+       */
+      read: (params: FeedsReadParams, options?: RequestOptions): Promise<FeedsReadResponse> =>
+        transport.request({
+          method: "GET",
+          path: "/v1/feeds",
           query: params,
           options,
         }),

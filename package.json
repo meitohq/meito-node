@@ -1,6 +1,6 @@
 {
   "name": "@meitohq/node",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "The official Node.js library for the Meito API: one API to read catalogs and change listings across stores and marketplaces.",
   "author": "Meito <pere@meito.dev>",
   "license": "MIT",
