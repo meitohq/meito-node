@@ -303,7 +303,7 @@ export type MatchesUnlinkResponse = {
 export type ChangesPreviewParams = {
   /** The store to change: an id from GET /v1/stores. */
   store_id: string;
-  /** 1 to 250 items, at most 50 of them create. update changes a product's title, price or stock; create adds a new product and listing (on Shopify it is published to the Online Store, and a not_published warning says when the store cannot publish it); end ends a product's listing; relist makes an ended listing active again. A change of more than 50 items is applied in the background by a job. */
+  /** 1 to 250 items, at most 50 of them create. update changes a product's title, price or stock; create adds a new product and listing (on Shopify it is published to the Online Store, and a not_published warning says when the store cannot publish it); end ends a product's listing; relist makes an ended listing active again (a relist_notice warning says when the platform does more: eBay relists as a new listing with a new item number). A change of more than 50 items is applied in the background by a job. */
   items: Array<{
     action: "update";
     /** The product's id from GET /v1/products. */
@@ -359,7 +359,7 @@ export type ChangesPreviewResponse = {
   /** A price drops by more than 30%: apply only with confirm_large_price_drops true, after the user agrees. */
   requires_confirmation: boolean;
   warnings: {
-    /** large_price_drop, ends_new_listing, ends_other_listings, relists_other_listings, not_published or not_undone. */
+    /** large_price_drop, ends_new_listing, ends_other_listings, relists_other_listings, relist_notice, not_published or not_undone. */
     code: string;
     message: string;
     /** The item index it is about, when it is about one. */
@@ -437,7 +437,7 @@ export type ChangesListResponse = {
     /** A price drops by more than 30%: apply only with confirm_large_price_drops true, after the user agrees. */
     requires_confirmation: boolean;
     warnings: {
-      /** large_price_drop, ends_new_listing, ends_other_listings, relists_other_listings, not_published or not_undone. */
+      /** large_price_drop, ends_new_listing, ends_other_listings, relists_other_listings, relist_notice, not_published or not_undone. */
       code: string;
       message: string;
       /** The item index it is about, when it is about one. */
@@ -510,7 +510,7 @@ export type ChangesApplyResponse = {
   /** A price drops by more than 30%: apply only with confirm_large_price_drops true, after the user agrees. */
   requires_confirmation: boolean;
   warnings: {
-    /** large_price_drop, ends_new_listing, ends_other_listings, relists_other_listings, not_published or not_undone. */
+    /** large_price_drop, ends_new_listing, ends_other_listings, relists_other_listings, relist_notice, not_published or not_undone. */
     code: string;
     message: string;
     /** The item index it is about, when it is about one. */
@@ -578,7 +578,7 @@ export type ChangesUndoResponse = {
   /** A price drops by more than 30%: apply only with confirm_large_price_drops true, after the user agrees. */
   requires_confirmation: boolean;
   warnings: {
-    /** large_price_drop, ends_new_listing, ends_other_listings, relists_other_listings, not_published or not_undone. */
+    /** large_price_drop, ends_new_listing, ends_other_listings, relists_other_listings, relist_notice, not_published or not_undone. */
     code: string;
     message: string;
     /** The item index it is about, when it is about one. */
@@ -945,7 +945,7 @@ export function createResources(transport: Transport) {
       /**
        * Preview a change (`POST /v1/changes`).
        *
-       * Every write to a store starts here. Meito reads the listings from the live store and returns the change unapplied: each item's values before and after, warnings, and whether a price drop of more than 30% needs confirming. Nothing is written until POST /v1/changes/apply. Show the preview to the user before applying it. A test key changes the sandbox; a live key changes a connected Shopify, WooCommerce or PrestaShop (8.0 or later) store (other platforms answer 422 platform_writes_unavailable for now).
+       * Every write to a store starts here. Meito reads the listings from the live store and returns the change unapplied: each item's values before and after, warnings, and whether a price drop of more than 30% needs confirming. Nothing is written until POST /v1/changes/apply. Show the preview to the user before applying it. A test key changes the sandbox; a live key changes a connected Shopify, WooCommerce, PrestaShop (8.0 or later) or eBay store (Etsy answers 422 platform_writes_unavailable for now, and eBay refuses create items).
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 400: The request is invalid. See invalid_fields.
