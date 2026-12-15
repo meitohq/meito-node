@@ -340,6 +340,89 @@ export type MatchesUnlinkResponse = {
   ended_match_ids: string[];
 };
 
+/** Parameters of `GET /v1/stores/settings`. */
+export type StoresSettingsParams = {
+  /** The store to list on: an id from GET /v1/stores. */
+  store_id: string;
+};
+
+/** Response of `GET /v1/stores/settings`. */
+export type StoresSettingsResponse = {
+  /** test calls the sandbox; live calls your connected stores. */
+  mode: "test" | "live";
+  store_id: string;
+  data: {
+    /** eBay: fulfillment_policy, payment_policy, return_policy and location. Etsy: shipping_profile, processing_profile and return_policy. */
+    kind: "fulfillment_policy" | "payment_policy" | "return_policy" | "location" | "shipping_profile" | "processing_profile";
+    /** Pass it as that kind's id in a create item. */
+    id: string;
+    name: string;
+    /** Meito uses it when a create names none of this kind: the store has only this one. */
+    default: boolean;
+  }[];
+  /** A next step. */
+  agent_hint?: string;
+};
+
+/** Parameters of `GET /v1/categories`. */
+export type CategoriesSearchParams = {
+  /** The store to list on: an id from GET /v1/stores. */
+  store_id: string;
+  /** What the item is, in a few words, such as leather hiking boots. */
+  q: string;
+};
+
+/** Response of `GET /v1/categories`. */
+export type CategoriesSearchResponse = {
+  /** test calls the sandbox; live calls your connected stores. */
+  mode: "test" | "live";
+  /** Up to 20 categories that can take a listing, best match first. */
+  data: {
+    /** Pass as category_id in a create item. */
+    id: string;
+    name: string;
+    /** Its parents' names, from the top, then its own. */
+    path: string[];
+  }[];
+  /** A next step. */
+  agent_hint?: string;
+};
+
+/** Parameters of `GET /v1/categories/attributes`. */
+export type CategoriesAttributesParams = {
+  /** The store to list on: an id from GET /v1/stores. */
+  store_id: string;
+  /** A category id from GET /v1/categories. */
+  category_id: string;
+};
+
+/** Response of `GET /v1/categories/attributes`. */
+export type CategoriesAttributesResponse = {
+  /** test calls the sandbox; live calls your connected stores. */
+  mode: "test" | "live";
+  category_id: string;
+  /** Required ones first. */
+  attributes: {
+    /** Send it as an attribute's name. */
+    name: string;
+    /** The platform refuses a listing in this category without it. */
+    required: boolean;
+    /** Whether it takes more than one value. */
+    multiple: boolean;
+    /** Values to choose from (at most 100 listed); with free_text false, only these are accepted. */
+    values: string[];
+    /** Whether a value outside the list is accepted. */
+    free_text: boolean;
+  }[];
+  /** eBay: the conditions the category allows; send one as ebay.condition_id. Empty elsewhere. */
+  conditions: {
+    id: string;
+    name: string;
+  }[];
+  /** eBay: whether a create in this category needs condition_id. */
+  condition_required: boolean;
+};
+
 /** Parameters of `POST /v1/changes`. */
 export type ChangesPreviewParams = {
   /** The store to change: an id from GET /v1/stores. */
@@ -365,11 +448,55 @@ export type ChangesPreviewParams = {
       /** EAN, UPC or ISBN. */
       barcode?: string | null;
       title: string;
+      /** HTML or plain text; Etsy gets it as text. Copied from from_product_id when left out. */
       description?: string;
       /** Price in the currency's minor unit: 1999 is 19.99 EUR. The store's currency applies. */
       price_minor: number;
       /** Sellable quantity. */
       stock: number;
+      /** Copy photos and description from this product (an id from GET /v1/products, any store of this key's mode): Meito reads them live from its store while previewing. Photos and a description given here win. */
+      from_product_id?: string;
+      /** The listing's photos, first one shown first. eBay and Etsy need at least one: send them here or use from_product_id. Not sent to Shopify, WooCommerce or PrestaShop yet. */
+      photos?: string[];
+      /** The category in the target store, from GET /v1/categories. Required on eBay and Etsy; not used elsewhere. */
+      category_id?: string;
+      /** eBay item specifics or Etsy properties; GET /v1/categories/attributes says which the category requires and which values it allows. */
+      attributes?: {
+        /** The attribute's name as GET /v1/categories/attributes lists it, such as Brand. */
+        name: string;
+        /** Its values; most attributes take one. */
+        values: string[];
+      }[];
+      /** eBay only. Settings left out use the store's only one of that kind; with several, name one (GET /v1/stores/settings). */
+      ebay?: {
+        /** The item's condition: a condition id GET /v1/categories/attributes lists for the category, such as 1000 (New). Required on eBay. */
+        condition_id?: string;
+        /** A shipping (fulfillment) policy from GET /v1/stores/settings. */
+        fulfillment_policy_id?: string;
+        /** A payment policy from GET /v1/stores/settings. */
+        payment_policy_id?: string;
+        /** A return policy from GET /v1/stores/settings. */
+        return_policy_id?: string;
+        /** Where the item ships from: a location from GET /v1/stores/settings. */
+        location_id?: string;
+        /** Where the item ships from when the seller has no eBay location: ISO 3166 country code, with postal_code. */
+        country?: string;
+        /** The postal code where the item ships from, with country. */
+        postal_code?: string;
+      };
+      /** Etsy only. Settings left out use the store's only one of that kind; with several, name one (GET /v1/stores/settings). */
+      etsy?: {
+        /** Who made the item. Required on Etsy. */
+        who_made?: "i_did" | "someone_else" | "collective";
+        /** When it was made. Required on Etsy. */
+        when_made?: "made_to_order" | "2020_2026" | "2010_2019" | "2007_2009" | "before_2007" | "2000_2006" | "1990s" | "1980s" | "1970s" | "1960s" | "1950s" | "1940s" | "1930s" | "1920s" | "1910s" | "1900s" | "1800s" | "1700s" | "before_1700";
+        /** A shipping profile from GET /v1/stores/settings. */
+        shipping_profile_id?: string;
+        /** A processing profile (how long the item takes to ship) from GET /v1/stores/settings. */
+        processing_profile_id?: string;
+        /** A return policy from GET /v1/stores/settings. */
+        return_policy_id?: string;
+      };
     };
   } | {
     action: "end";
@@ -400,7 +527,7 @@ export type ChangesPreviewResponse = {
   /** A price drops by more than 30%: apply only with confirm_large_price_drops true, after the user agrees. */
   requires_confirmation: boolean;
   warnings: {
-    /** large_price_drop, ends_new_listing, ends_other_listings, relists_other_listings, relist_notice, not_published or not_undone. */
+    /** large_price_drop, ends_new_listing, ends_other_listings, relists_other_listings, relist_notice, not_published, listing_fee, photos_not_copied or not_undone. */
     code: string;
     message: string;
     /** The item index it is about, when it is about one. */
@@ -426,6 +553,32 @@ export type ChangesPreviewResponse = {
       stock: number;
       status: "active" | "ended";
     };
+    /** For create: the listing as Meito will write it, with copied photos and the settings it chose. Null for the other actions. */
+    listing: {
+      sku: string;
+      barcode: string | null;
+      title: string;
+      description: string;
+      price_minor: number;
+      stock: number;
+      photos: string[];
+      category_id: string | null;
+      attributes: {
+        /** The attribute's name as GET /v1/categories/attributes lists it, such as Brand. */
+        name: string;
+        /** Its values; most attributes take one. */
+        values: string[];
+      }[];
+      /** The store settings the listing gets (eBay condition and business policies, Etsy profiles), including those Meito chose. */
+      settings: {
+        /** As in GET /v1/stores/settings. */
+        kind: string;
+        id: string;
+        name: string;
+      }[];
+      /** Other platform fields as sent, such as Etsy's who_made and when_made. */
+      options: Record<string, string>;
+    } | null;
     /** pending until the item is written; a change applied by a job shows each item's result as it goes. */
     status: "pending" | "applied" | "failed";
     /** Why the item failed, when it did. */
@@ -478,7 +631,7 @@ export type ChangesListResponse = {
     /** A price drops by more than 30%: apply only with confirm_large_price_drops true, after the user agrees. */
     requires_confirmation: boolean;
     warnings: {
-      /** large_price_drop, ends_new_listing, ends_other_listings, relists_other_listings, relist_notice, not_published or not_undone. */
+      /** large_price_drop, ends_new_listing, ends_other_listings, relists_other_listings, relist_notice, not_published, listing_fee, photos_not_copied or not_undone. */
       code: string;
       message: string;
       /** The item index it is about, when it is about one. */
@@ -504,6 +657,32 @@ export type ChangesListResponse = {
         stock: number;
         status: "active" | "ended";
       };
+      /** For create: the listing as Meito will write it, with copied photos and the settings it chose. Null for the other actions. */
+      listing: {
+        sku: string;
+        barcode: string | null;
+        title: string;
+        description: string;
+        price_minor: number;
+        stock: number;
+        photos: string[];
+        category_id: string | null;
+        attributes: {
+          /** The attribute's name as GET /v1/categories/attributes lists it, such as Brand. */
+          name: string;
+          /** Its values; most attributes take one. */
+          values: string[];
+        }[];
+        /** The store settings the listing gets (eBay condition and business policies, Etsy profiles), including those Meito chose. */
+        settings: {
+          /** As in GET /v1/stores/settings. */
+          kind: string;
+          id: string;
+          name: string;
+        }[];
+        /** Other platform fields as sent, such as Etsy's who_made and when_made. */
+        options: Record<string, string>;
+      } | null;
       /** pending until the item is written; a change applied by a job shows each item's result as it goes. */
       status: "pending" | "applied" | "failed";
       /** Why the item failed, when it did. */
@@ -551,7 +730,7 @@ export type ChangesApplyResponse = {
   /** A price drops by more than 30%: apply only with confirm_large_price_drops true, after the user agrees. */
   requires_confirmation: boolean;
   warnings: {
-    /** large_price_drop, ends_new_listing, ends_other_listings, relists_other_listings, relist_notice, not_published or not_undone. */
+    /** large_price_drop, ends_new_listing, ends_other_listings, relists_other_listings, relist_notice, not_published, listing_fee, photos_not_copied or not_undone. */
     code: string;
     message: string;
     /** The item index it is about, when it is about one. */
@@ -577,6 +756,32 @@ export type ChangesApplyResponse = {
       stock: number;
       status: "active" | "ended";
     };
+    /** For create: the listing as Meito will write it, with copied photos and the settings it chose. Null for the other actions. */
+    listing: {
+      sku: string;
+      barcode: string | null;
+      title: string;
+      description: string;
+      price_minor: number;
+      stock: number;
+      photos: string[];
+      category_id: string | null;
+      attributes: {
+        /** The attribute's name as GET /v1/categories/attributes lists it, such as Brand. */
+        name: string;
+        /** Its values; most attributes take one. */
+        values: string[];
+      }[];
+      /** The store settings the listing gets (eBay condition and business policies, Etsy profiles), including those Meito chose. */
+      settings: {
+        /** As in GET /v1/stores/settings. */
+        kind: string;
+        id: string;
+        name: string;
+      }[];
+      /** Other platform fields as sent, such as Etsy's who_made and when_made. */
+      options: Record<string, string>;
+    } | null;
     /** pending until the item is written; a change applied by a job shows each item's result as it goes. */
     status: "pending" | "applied" | "failed";
     /** Why the item failed, when it did. */
@@ -619,7 +824,7 @@ export type ChangesUndoResponse = {
   /** A price drops by more than 30%: apply only with confirm_large_price_drops true, after the user agrees. */
   requires_confirmation: boolean;
   warnings: {
-    /** large_price_drop, ends_new_listing, ends_other_listings, relists_other_listings, relist_notice, not_published or not_undone. */
+    /** large_price_drop, ends_new_listing, ends_other_listings, relists_other_listings, relist_notice, not_published, listing_fee, photos_not_copied or not_undone. */
     code: string;
     message: string;
     /** The item index it is about, when it is about one. */
@@ -645,6 +850,32 @@ export type ChangesUndoResponse = {
       stock: number;
       status: "active" | "ended";
     };
+    /** For create: the listing as Meito will write it, with copied photos and the settings it chose. Null for the other actions. */
+    listing: {
+      sku: string;
+      barcode: string | null;
+      title: string;
+      description: string;
+      price_minor: number;
+      stock: number;
+      photos: string[];
+      category_id: string | null;
+      attributes: {
+        /** The attribute's name as GET /v1/categories/attributes lists it, such as Brand. */
+        name: string;
+        /** Its values; most attributes take one. */
+        values: string[];
+      }[];
+      /** The store settings the listing gets (eBay condition and business policies, Etsy profiles), including those Meito chose. */
+      settings: {
+        /** As in GET /v1/stores/settings. */
+        kind: string;
+        id: string;
+        name: string;
+      }[];
+      /** Other platform fields as sent, such as Etsy's who_made and when_made. */
+      options: Record<string, string>;
+    } | null;
     /** pending until the item is written; a change applied by a job shows each item's result as it goes. */
     status: "pending" | "applied" | "failed";
     /** Why the item failed, when it did. */
@@ -813,6 +1044,18 @@ export type Operations = {
     params: MatchesUnlinkParams;
     response: MatchesUnlinkResponse;
   };
+  "stores.settings": {
+    params: StoresSettingsParams;
+    response: StoresSettingsResponse;
+  };
+  "categories.search": {
+    params: CategoriesSearchParams;
+    response: CategoriesSearchResponse;
+  };
+  "categories.attributes": {
+    params: CategoriesAttributesParams;
+    response: CategoriesAttributesResponse;
+  };
   "changes.preview": {
     params: ChangesPreviewParams;
     response: ChangesPreviewResponse;
@@ -876,6 +1119,23 @@ export function createResources(transport: Transport) {
         transport.request({
           method: "GET",
           path: "/v1/stores",
+          options,
+        }),
+      /**
+       * List a store's listing settings (`GET /v1/stores/settings`).
+       *
+       * The settings a new eBay or Etsy listing takes from the store: eBay business policies (shipping, payment, return) and locations, Etsy shipping profiles, processing profiles and return policies. A create that names none of a kind uses the one marked default; when a store has several and none is default, the create must name one. Empty for Shopify, WooCommerce and PrestaShop.
+       *
+       * Fails with a `MeitoError` whose `status` is:
+       * - 400: The request is invalid. See invalid_fields.
+       * - 401: The API key is missing or invalid.
+       * - 404: store_id names no store this key can reach.
+       */
+      settings: (params: StoresSettingsParams, options?: RequestOptions): Promise<StoresSettingsResponse> =>
+        transport.request({
+          method: "GET",
+          path: "/v1/stores/settings",
+          query: params,
           options,
         }),
     },
@@ -1005,11 +1265,47 @@ export function createResources(transport: Transport) {
           options,
         }),
     },
+    categories: {
+      /**
+       * Find a category (`GET /v1/categories`).
+       *
+       * Categories of an eBay or Etsy store that fit an item, for a create item's category_id. eBay suggests them from the words; on Etsy Meito matches the words against Etsy's seller categories. Then read the category's attributes with GET /v1/categories/attributes. Shopify, WooCommerce and PrestaShop creates take no category (422).
+       *
+       * Fails with a `MeitoError` whose `status` is:
+       * - 400: The request is invalid. See invalid_fields.
+       * - 401: The API key is missing or invalid.
+       * - 404: store_id names no store this key can reach.
+       */
+      search: (params: CategoriesSearchParams, options?: RequestOptions): Promise<CategoriesSearchResponse> =>
+        transport.request({
+          method: "GET",
+          path: "/v1/categories",
+          query: params,
+          options,
+        }),
+      /**
+       * Read a category's attributes (`GET /v1/categories/attributes`).
+       *
+       * What a listing in this category needs: its attributes (eBay item specifics, Etsy properties), required ones first, with the values they allow, and on eBay the conditions it allows. Send them in a create item's attributes and ebay.condition_id.
+       *
+       * Fails with a `MeitoError` whose `status` is:
+       * - 400: The request is invalid. See invalid_fields.
+       * - 401: The API key is missing or invalid.
+       * - 404: store_id names no store this key can reach.
+       */
+      attributes: (params: CategoriesAttributesParams, options?: RequestOptions): Promise<CategoriesAttributesResponse> =>
+        transport.request({
+          method: "GET",
+          path: "/v1/categories/attributes",
+          query: params,
+          options,
+        }),
+    },
     changes: {
       /**
        * Preview a change (`POST /v1/changes`).
        *
-       * Every write to a store starts here. Meito reads the listings from the live store and returns the change unapplied: each item's values before and after, warnings, and whether a price drop of more than 30% needs confirming. Nothing is written until POST /v1/changes/apply. Show the preview to the user before applying it. A test key changes the sandbox; a live key changes a connected Shopify, WooCommerce, PrestaShop (8.0 or later), eBay or Etsy store (eBay and Etsy refuse create items for now).
+       * Every write to a store starts here. Meito reads the listings from the live store and returns the change unapplied: each item's values before and after, warnings, and whether a price drop of more than 30% needs confirming. Nothing is written until POST /v1/changes/apply. Show the preview to the user before applying it. A test key changes the sandbox; a live key changes a connected Shopify, WooCommerce, PrestaShop (8.0 or later), eBay or Etsy store. A create on eBay or Etsy also needs a category (GET /v1/categories), the category's required attributes (GET /v1/categories/attributes), at least one photo and, on eBay, a condition, on Etsy who and when made: from_product_id copies photos and description from a product in another store, and the store's settings (GET /v1/stores/settings) are filled in when the store has one of a kind. The preview checks all of it with the store and lists every problem at once, and its listing shows what will be created.
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 400: The request is invalid. See invalid_fields.
