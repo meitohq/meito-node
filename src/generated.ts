@@ -220,7 +220,7 @@ export type MatchesProposalsResponse = {
       product_ids: string[];
     } | null;
   }[];
-  /** Pass as cursor for the next page; null on the last page. Proposals are worked out again for each page, so confirming some between pages can shift the rest. */
+  /** Pass as cursor for the next page; null on the last page. It marks a place in a fixed order (SKU, then barcode, then title, best first), so confirming proposals between pages skips none of the rest. A confirm can make a new proposal (a product that fits a match just made), which may sort onto a page already read: after the last page, read the first page again to see any. */
   next_cursor: string | null;
   /** True when the stores hold more than 20000 products: proposals cover the first 20000 by ID. */
   catalog_truncated: boolean;
