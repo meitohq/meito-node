@@ -62,6 +62,7 @@ new Meito({
   maxRetries: 2, // retries after a network error, a timeout or an error the API marks retryable
   timeoutMs: 60_000, // per attempt
   fetch, // your own fetch implementation
+  userAgent: "my-app/1.2.0", // sent in User-Agent after the SDK's own meito-node/<version>
 });
 ```
 

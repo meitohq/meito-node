@@ -29,6 +29,11 @@ export type ClientOptions = {
   maxRetries?: number;
   /** Per-attempt time limit in milliseconds. Default 60 000. */
   timeoutMs?: number;
+  /**
+   * Your app's name and version (`my-app/1.2.0`), sent in User-Agent after the SDK's own
+   * `meito-node/<version>`.
+   */
+  userAgent?: string;
 };
 
 export type TransportRequest = {
@@ -183,6 +188,9 @@ export function createTransport(options: ClientOptions = {}): Transport {
   }
   const clientRetries = options.maxRetries ?? 2;
   const clientTimeout = options.timeoutMs ?? 60_000;
+  const userAgent = [`meito-node/${VERSION}`, options.userAgent?.trim()]
+    .filter(Boolean)
+    .join(" ");
 
   async function attempt(
     url: string,
@@ -240,7 +248,7 @@ export function createTransport(options: ClientOptions = {}): Transport {
       const headers: Record<string, string> = {
         accept: "application/json",
         authorization: `Bearer ${apiKey}`,
-        "user-agent": `meito-node/${VERSION}`,
+        "user-agent": userAgent,
       };
       if (call.requestId) headers["x-request-id"] = call.requestId;
       if (method !== "GET") {
