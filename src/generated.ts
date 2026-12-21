@@ -47,7 +47,7 @@ export type StoresListResponse = {
     /** Store ID: the connection ID for a live store, stable for the sandbox. */
     id: string;
     /** Where the store lives. A test key's sandbox stores report the platform each one stands in for: Shopify, eBay and Etsy. */
-    platform: "sandbox" | "shopify" | "ebay" | "etsy" | "woocommerce" | "prestashop";
+    platform: "sandbox" | "shopify" | "ebay" | "etsy" | "woocommerce" | "prestashop" | "amazon" | "tiktok_shop";
     /** The store's name on its platform. */
     name: string;
     /** ISO 4217 code, such as EUR. */
@@ -66,12 +66,12 @@ export type ConnectionsListResponse = {
     /** Connection ID; the same value is the store_id of its products and stores. */
     id: string;
     /** Where the store lives. A test key's sandbox stores report the platform each one stands in for: Shopify, eBay and Etsy. */
-    platform: "sandbox" | "shopify" | "prestashop" | "woocommerce" | "ebay" | "etsy";
-    /** The store's name on its platform; the seller's username on eBay, the shop's name on Etsy. */
+    platform: "sandbox" | "shopify" | "prestashop" | "woocommerce" | "ebay" | "etsy" | "amazon" | "tiktok_shop";
+    /** The store's name on its platform; the seller's username on eBay, the shop's name on Etsy and TikTok Shop, the seller's store name on Amazon with the marketplace. */
     store_name: string;
-    /** The platform's address for the store: x.myshopify.com for Shopify, the store's URL (https://shop.example.com) for PrestaShop and WooCommerce, null for eBay, where a seller account has no address of its own, and for Etsy, whose shops Meito knows by their numeric ID. */
+    /** The platform's address for the store: x.myshopify.com for Shopify, the store's URL (https://shop.example.com) for PrestaShop and WooCommerce, null for eBay, where a seller account has no address of its own, for Etsy and TikTok Shop, whose shops Meito knows by their ID, and for Amazon, where one connection is one seller account in one marketplace. */
     store_domain: string | null;
-    /** connected works; needs_reconnect means the platform refused Meito's access and the merchant must reconnect (open Meito from the Shopify admin, connect the PrestaShop store again with a working webservice key, connect the WooCommerce store again and approve Meito there, or connect the eBay account or Etsy shop again); disconnected means the app was removed. */
+    /** connected works; needs_reconnect means the platform refused Meito's access and the merchant must reconnect (open Meito from the Shopify admin, connect the PrestaShop store again with a working webservice key, connect the WooCommerce store again and approve Meito there, or connect the eBay account, Etsy shop, Amazon seller account or TikTok shop again); disconnected means the app was removed. */
     status: "connected" | "needs_reconnect" | "disconnected";
     /** Products in Meito's catalog copy of this store. */
     product_count: number;
@@ -103,8 +103,8 @@ export type ProductsListResponse = {
     id: string;
     /** The connection the product comes from. */
     store_id: string;
-    platform: "sandbox" | "shopify" | "prestashop" | "woocommerce" | "ebay" | "etsy";
-    /** The platform's own ID, such as gid://shopify/ProductVariant/1, a PrestaShop product ID with its combination (12 or 12-34), a WooCommerce product or variation ID (123), or an eBay listing ID, with its variation (110000000003/sku%3ASHIRT-M), or sku:<SKU> for an Inventory API item that is not listed, or an Etsy listing ID, with its variation's option value IDs for a listing with variations (1500000003-10001, or 1500000003-10001_60001 for two options). */
+    platform: "sandbox" | "shopify" | "prestashop" | "woocommerce" | "ebay" | "etsy" | "amazon" | "tiktok_shop";
+    /** The platform's own ID, such as gid://shopify/ProductVariant/1, a PrestaShop product ID with its combination (12 or 12-34), a WooCommerce product or variation ID (123), or an eBay listing ID, with its variation (110000000003/sku%3ASHIRT-M), or sku:<SKU> for an Inventory API item that is not listed, or an Etsy listing ID, with its variation's option value IDs for a listing with variations (1500000003-10001, or 1500000003-10001_60001 for two options), or the seller's own SKU on Amazon, or a TikTok Shop product ID with its SKU ID (1729592969712207008-1729592969712207012). */
     external_id: string;
     sku: string | null;
     /** EAN, UPC or ISBN, when the store has one. */
@@ -193,8 +193,8 @@ export type MatchesProposalsResponse = {
       id: string;
       /** The connection the product comes from. */
       store_id: string;
-      platform: "sandbox" | "shopify" | "prestashop" | "woocommerce" | "ebay" | "etsy";
-      /** The platform's own ID, such as gid://shopify/ProductVariant/1, a PrestaShop product ID with its combination (12 or 12-34), a WooCommerce product or variation ID (123), or an eBay listing ID, with its variation (110000000003/sku%3ASHIRT-M), or sku:<SKU> for an Inventory API item that is not listed, or an Etsy listing ID, with its variation's option value IDs for a listing with variations (1500000003-10001, or 1500000003-10001_60001 for two options). */
+      platform: "sandbox" | "shopify" | "prestashop" | "woocommerce" | "ebay" | "etsy" | "amazon" | "tiktok_shop";
+      /** The platform's own ID, such as gid://shopify/ProductVariant/1, a PrestaShop product ID with its combination (12 or 12-34), a WooCommerce product or variation ID (123), or an eBay listing ID, with its variation (110000000003/sku%3ASHIRT-M), or sku:<SKU> for an Inventory API item that is not listed, or an Etsy listing ID, with its variation's option value IDs for a listing with variations (1500000003-10001, or 1500000003-10001_60001 for two options), or the seller's own SKU on Amazon, or a TikTok Shop product ID with its SKU ID (1729592969712207008-1729592969712207012). */
       external_id: string;
       sku: string | null;
       /** EAN, UPC or ISBN, when the store has one. */
@@ -253,8 +253,8 @@ export type MatchesConfirmResponse = {
       id: string;
       /** The connection the product comes from. */
       store_id: string;
-      platform: "sandbox" | "shopify" | "prestashop" | "woocommerce" | "ebay" | "etsy";
-      /** The platform's own ID, such as gid://shopify/ProductVariant/1, a PrestaShop product ID with its combination (12 or 12-34), a WooCommerce product or variation ID (123), or an eBay listing ID, with its variation (110000000003/sku%3ASHIRT-M), or sku:<SKU> for an Inventory API item that is not listed, or an Etsy listing ID, with its variation's option value IDs for a listing with variations (1500000003-10001, or 1500000003-10001_60001 for two options). */
+      platform: "sandbox" | "shopify" | "prestashop" | "woocommerce" | "ebay" | "etsy" | "amazon" | "tiktok_shop";
+      /** The platform's own ID, such as gid://shopify/ProductVariant/1, a PrestaShop product ID with its combination (12 or 12-34), a WooCommerce product or variation ID (123), or an eBay listing ID, with its variation (110000000003/sku%3ASHIRT-M), or sku:<SKU> for an Inventory API item that is not listed, or an Etsy listing ID, with its variation's option value IDs for a listing with variations (1500000003-10001, or 1500000003-10001_60001 for two options), or the seller's own SKU on Amazon, or a TikTok Shop product ID with its SKU ID (1729592969712207008-1729592969712207012). */
       external_id: string;
       sku: string | null;
       /** EAN, UPC or ISBN, when the store has one. */
@@ -298,8 +298,8 @@ export type MatchesListResponse = {
       id: string;
       /** The connection the product comes from. */
       store_id: string;
-      platform: "sandbox" | "shopify" | "prestashop" | "woocommerce" | "ebay" | "etsy";
-      /** The platform's own ID, such as gid://shopify/ProductVariant/1, a PrestaShop product ID with its combination (12 or 12-34), a WooCommerce product or variation ID (123), or an eBay listing ID, with its variation (110000000003/sku%3ASHIRT-M), or sku:<SKU> for an Inventory API item that is not listed, or an Etsy listing ID, with its variation's option value IDs for a listing with variations (1500000003-10001, or 1500000003-10001_60001 for two options). */
+      platform: "sandbox" | "shopify" | "prestashop" | "woocommerce" | "ebay" | "etsy" | "amazon" | "tiktok_shop";
+      /** The platform's own ID, such as gid://shopify/ProductVariant/1, a PrestaShop product ID with its combination (12 or 12-34), a WooCommerce product or variation ID (123), or an eBay listing ID, with its variation (110000000003/sku%3ASHIRT-M), or sku:<SKU> for an Inventory API item that is not listed, or an Etsy listing ID, with its variation's option value IDs for a listing with variations (1500000003-10001, or 1500000003-10001_60001 for two options), or the seller's own SKU on Amazon, or a TikTok Shop product ID with its SKU ID (1729592969712207008-1729592969712207012). */
       external_id: string;
       sku: string | null;
       /** EAN, UPC or ISBN, when the store has one. */
@@ -352,8 +352,8 @@ export type StoresSettingsResponse = {
   mode: "test" | "live";
   store_id: string;
   data: {
-    /** eBay: fulfillment_policy, payment_policy, return_policy and location. Etsy: shipping_profile, processing_profile and return_policy. */
-    kind: "fulfillment_policy" | "payment_policy" | "return_policy" | "location" | "shipping_profile" | "processing_profile";
+    /** eBay: fulfillment_policy, payment_policy, return_policy and location. Etsy: shipping_profile, processing_profile and return_policy. TikTok Shop: warehouse and, for EU shops, manufacturer and responsible_person. */
+    kind: "fulfillment_policy" | "payment_policy" | "return_policy" | "location" | "shipping_profile" | "processing_profile" | "warehouse" | "manufacturer" | "responsible_person";
     /** Pass it as that kind's id in a create item. */
     id: string;
     name: string;
@@ -403,7 +403,7 @@ export type CategoriesAttributesResponse = {
   category_id: string;
   /** Required ones first. */
   attributes: {
-    /** Send it as an attribute's name. */
+    /** Send it as an attribute's name. On Amazon it is Amazon's own name for the field, such as brand or item_package_weight.value. */
     name: string;
     /** The platform refuses a listing in this category without it. */
     required: boolean;
@@ -456,11 +456,11 @@ export type ChangesPreviewParams = {
       stock: number;
       /** Copy photos and description from this product (an id from GET /v1/products, any store of this key's mode): Meito reads them live from its store while previewing. Photos and a description given here win. */
       from_product_id?: string;
-      /** The listing's photos, first one shown first. eBay and Etsy need at least one: send them here or use from_product_id. Not sent to Shopify, WooCommerce or PrestaShop yet. */
+      /** The listing's photos, first one shown first. eBay, Etsy, TikTok Shop and a new product on Amazon need at least one: send them here or use from_product_id. Not sent to Shopify, WooCommerce or PrestaShop yet. */
       photos?: string[];
-      /** The category in the target store, from GET /v1/categories. Required on eBay and Etsy; not used elsewhere. */
+      /** The category in the target store, from GET /v1/categories. Required on eBay, Etsy, TikTok Shop and, without amazon.asin, Amazon; not used elsewhere. */
       category_id?: string;
-      /** eBay item specifics or Etsy properties; GET /v1/categories/attributes says which the category requires and which values it allows. */
+      /** eBay item specifics, Etsy properties, Amazon product type attributes or TikTok Shop product attributes; GET /v1/categories/attributes says which the category requires and which values it allows. */
       attributes?: {
         /** The attribute's name as GET /v1/categories/attributes lists it, such as Brand. */
         name: string;
@@ -497,6 +497,30 @@ export type ChangesPreviewParams = {
         /** A return policy from GET /v1/stores/settings. */
         return_policy_id?: string;
       };
+      /** Amazon only. With an asin the create is an offer on an existing product page; without one it is a new product. */
+      amazon?: {
+        /** Sell a product already in Amazon's catalog: its ASIN. The listing is then an offer on that product page, so category_id, attributes and photos are not used, and title and description stay Amazon's. */
+        asin?: string;
+        /** The item's condition; new_new when left out. */
+        condition?: "new_new" | "new_open_box" | "new_oem" | "refurbished_refurbished" | "used_like_new" | "used_very_good" | "used_good" | "used_acceptable" | "collectible_like_new" | "collectible_very_good" | "collectible_good" | "collectible_acceptable";
+      };
+      /** TikTok Shop only. Settings left out use the store's only one of that kind, or the default warehouse; with several, name one (GET /v1/stores/settings). */
+      tiktok_shop?: {
+        /** Weight of the packed item in grams. Required on TikTok Shop. */
+        package_weight_g?: number;
+        /** Length of the packed item in whole centimetres; send length, width and height together. Some categories require them. */
+        package_length_cm?: number;
+        /** Width of the packed item in whole centimetres. */
+        package_width_cm?: number;
+        /** Height of the packed item in whole centimetres. */
+        package_height_cm?: number;
+        /** Where the stock is kept: a warehouse from GET /v1/stores/settings. */
+        warehouse_id?: string;
+        /** The item's manufacturer, from GET /v1/stores/settings; EU shops need one in some categories. */
+        manufacturer_id?: string;
+        /** The EU responsible person, from GET /v1/stores/settings; EU shops need one in some categories. */
+        responsible_person_id?: string;
+      };
     };
   } | {
     action: "end";
@@ -515,7 +539,7 @@ export type ChangesPreviewResponse = {
   /** test calls the sandbox; live calls your connected stores. */
   mode: "test" | "live";
   store_id: string;
-  platform: "sandbox" | "shopify" | "ebay" | "etsy" | "woocommerce" | "prestashop";
+  platform: "sandbox" | "shopify" | "ebay" | "etsy" | "woocommerce" | "prestashop" | "amazon" | "tiktok_shop";
   /** undo when the change reverses another one. */
   kind: "edit" | "undo";
   /** The change an undo reverses. */
@@ -527,7 +551,7 @@ export type ChangesPreviewResponse = {
   /** A price drops by more than 30%: apply only with confirm_large_price_drops true, after the user agrees. */
   requires_confirmation: boolean;
   warnings: {
-    /** large_price_drop, ends_new_listing, ends_other_listings, relists_other_listings, relist_notice, not_published, listing_fee, photos_not_copied or not_undone. */
+    /** large_price_drop, ends_new_listing, ends_other_listings, relists_other_listings, relist_notice, not_published, listing_fee, photos_not_copied, applies_later or not_undone. */
     code: string;
     message: string;
     /** The item index it is about, when it is about one. */
@@ -569,14 +593,14 @@ export type ChangesPreviewResponse = {
         /** Its values; most attributes take one. */
         values: string[];
       }[];
-      /** The store settings the listing gets (eBay condition and business policies, Etsy profiles), including those Meito chose. */
+      /** The store settings the listing gets (eBay condition and business policies, Etsy profiles, a TikTok Shop warehouse, the Amazon product an offer goes on), including those Meito chose. */
       settings: {
         /** As in GET /v1/stores/settings. */
         kind: string;
         id: string;
         name: string;
       }[];
-      /** Other platform fields as sent, such as Etsy's who_made and when_made. */
+      /** Other platform fields as sent, such as Etsy's who_made and when_made or TikTok Shop's package weight. */
       options: Record<string, string>;
     } | null;
     /** pending until the item is written; a change applied by a job shows each item's result as it goes. */
@@ -619,7 +643,7 @@ export type ChangesListResponse = {
     /** test calls the sandbox; live calls your connected stores. */
     mode: "test" | "live";
     store_id: string;
-    platform: "sandbox" | "shopify" | "ebay" | "etsy" | "woocommerce" | "prestashop";
+    platform: "sandbox" | "shopify" | "ebay" | "etsy" | "woocommerce" | "prestashop" | "amazon" | "tiktok_shop";
     /** undo when the change reverses another one. */
     kind: "edit" | "undo";
     /** The change an undo reverses. */
@@ -631,7 +655,7 @@ export type ChangesListResponse = {
     /** A price drops by more than 30%: apply only with confirm_large_price_drops true, after the user agrees. */
     requires_confirmation: boolean;
     warnings: {
-      /** large_price_drop, ends_new_listing, ends_other_listings, relists_other_listings, relist_notice, not_published, listing_fee, photos_not_copied or not_undone. */
+      /** large_price_drop, ends_new_listing, ends_other_listings, relists_other_listings, relist_notice, not_published, listing_fee, photos_not_copied, applies_later or not_undone. */
       code: string;
       message: string;
       /** The item index it is about, when it is about one. */
@@ -673,14 +697,14 @@ export type ChangesListResponse = {
           /** Its values; most attributes take one. */
           values: string[];
         }[];
-        /** The store settings the listing gets (eBay condition and business policies, Etsy profiles), including those Meito chose. */
+        /** The store settings the listing gets (eBay condition and business policies, Etsy profiles, a TikTok Shop warehouse, the Amazon product an offer goes on), including those Meito chose. */
         settings: {
           /** As in GET /v1/stores/settings. */
           kind: string;
           id: string;
           name: string;
         }[];
-        /** Other platform fields as sent, such as Etsy's who_made and when_made. */
+        /** Other platform fields as sent, such as Etsy's who_made and when_made or TikTok Shop's package weight. */
         options: Record<string, string>;
       } | null;
       /** pending until the item is written; a change applied by a job shows each item's result as it goes. */
@@ -718,7 +742,7 @@ export type ChangesApplyResponse = {
   /** test calls the sandbox; live calls your connected stores. */
   mode: "test" | "live";
   store_id: string;
-  platform: "sandbox" | "shopify" | "ebay" | "etsy" | "woocommerce" | "prestashop";
+  platform: "sandbox" | "shopify" | "ebay" | "etsy" | "woocommerce" | "prestashop" | "amazon" | "tiktok_shop";
   /** undo when the change reverses another one. */
   kind: "edit" | "undo";
   /** The change an undo reverses. */
@@ -730,7 +754,7 @@ export type ChangesApplyResponse = {
   /** A price drops by more than 30%: apply only with confirm_large_price_drops true, after the user agrees. */
   requires_confirmation: boolean;
   warnings: {
-    /** large_price_drop, ends_new_listing, ends_other_listings, relists_other_listings, relist_notice, not_published, listing_fee, photos_not_copied or not_undone. */
+    /** large_price_drop, ends_new_listing, ends_other_listings, relists_other_listings, relist_notice, not_published, listing_fee, photos_not_copied, applies_later or not_undone. */
     code: string;
     message: string;
     /** The item index it is about, when it is about one. */
@@ -772,14 +796,14 @@ export type ChangesApplyResponse = {
         /** Its values; most attributes take one. */
         values: string[];
       }[];
-      /** The store settings the listing gets (eBay condition and business policies, Etsy profiles), including those Meito chose. */
+      /** The store settings the listing gets (eBay condition and business policies, Etsy profiles, a TikTok Shop warehouse, the Amazon product an offer goes on), including those Meito chose. */
       settings: {
         /** As in GET /v1/stores/settings. */
         kind: string;
         id: string;
         name: string;
       }[];
-      /** Other platform fields as sent, such as Etsy's who_made and when_made. */
+      /** Other platform fields as sent, such as Etsy's who_made and when_made or TikTok Shop's package weight. */
       options: Record<string, string>;
     } | null;
     /** pending until the item is written; a change applied by a job shows each item's result as it goes. */
@@ -812,7 +836,7 @@ export type ChangesUndoResponse = {
   /** test calls the sandbox; live calls your connected stores. */
   mode: "test" | "live";
   store_id: string;
-  platform: "sandbox" | "shopify" | "ebay" | "etsy" | "woocommerce" | "prestashop";
+  platform: "sandbox" | "shopify" | "ebay" | "etsy" | "woocommerce" | "prestashop" | "amazon" | "tiktok_shop";
   /** undo when the change reverses another one. */
   kind: "edit" | "undo";
   /** The change an undo reverses. */
@@ -824,7 +848,7 @@ export type ChangesUndoResponse = {
   /** A price drops by more than 30%: apply only with confirm_large_price_drops true, after the user agrees. */
   requires_confirmation: boolean;
   warnings: {
-    /** large_price_drop, ends_new_listing, ends_other_listings, relists_other_listings, relist_notice, not_published, listing_fee, photos_not_copied or not_undone. */
+    /** large_price_drop, ends_new_listing, ends_other_listings, relists_other_listings, relist_notice, not_published, listing_fee, photos_not_copied, applies_later or not_undone. */
     code: string;
     message: string;
     /** The item index it is about, when it is about one. */
@@ -866,14 +890,14 @@ export type ChangesUndoResponse = {
         /** Its values; most attributes take one. */
         values: string[];
       }[];
-      /** The store settings the listing gets (eBay condition and business policies, Etsy profiles), including those Meito chose. */
+      /** The store settings the listing gets (eBay condition and business policies, Etsy profiles, a TikTok Shop warehouse, the Amazon product an offer goes on), including those Meito chose. */
       settings: {
         /** As in GET /v1/stores/settings. */
         kind: string;
         id: string;
         name: string;
       }[];
-      /** Other platform fields as sent, such as Etsy's who_made and when_made. */
+      /** Other platform fields as sent, such as Etsy's who_made and when_made or TikTok Shop's package weight. */
       options: Record<string, string>;
     } | null;
     /** pending until the item is written; a change applied by a job shows each item's result as it goes. */
@@ -1124,7 +1148,7 @@ export function createResources(transport: Transport) {
       /**
        * List a store's listing settings (`GET /v1/stores/settings`).
        *
-       * The settings a new eBay or Etsy listing takes from the store: eBay business policies (shipping, payment, return) and locations, Etsy shipping profiles, processing profiles and return policies. A create that names none of a kind uses the one marked default; when a store has several and none is default, the create must name one. Empty for Shopify, WooCommerce and PrestaShop.
+       * The settings a new listing takes from the store: eBay business policies (shipping, payment, return) and locations; Etsy shipping profiles, processing profiles and return policies; TikTok Shop warehouses, manufacturers and responsible persons. A create that names none of a kind uses the one marked default; when a store has several and none is default, the create must name one. Empty for Shopify, WooCommerce, PrestaShop and Amazon.
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 400: The request is invalid. See invalid_fields.
@@ -1269,7 +1293,7 @@ export function createResources(transport: Transport) {
       /**
        * Find a category (`GET /v1/categories`).
        *
-       * Categories of an eBay or Etsy store that fit an item, for a create item's category_id. eBay suggests them from the words; on Etsy Meito matches the words against Etsy's seller categories. Then read the category's attributes with GET /v1/categories/attributes. Shopify, WooCommerce and PrestaShop creates take no category (422).
+       * Categories of an eBay, Etsy, Amazon or TikTok Shop store that fit an item, for a create item's category_id. eBay and Amazon (whose categories are product types) suggest them from the words; on Etsy and TikTok Shop Meito matches the words against the platform's seller categories. Then read the category's attributes with GET /v1/categories/attributes. Shopify, WooCommerce and PrestaShop creates take no category (422).
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 400: The request is invalid. See invalid_fields.
@@ -1286,7 +1310,7 @@ export function createResources(transport: Transport) {
       /**
        * Read a category's attributes (`GET /v1/categories/attributes`).
        *
-       * What a listing in this category needs: its attributes (eBay item specifics, Etsy properties), required ones first, with the values they allow, and on eBay the conditions it allows. Send them in a create item's attributes and ebay.condition_id.
+       * What a listing in this category needs: its attributes (eBay item specifics, Etsy properties, Amazon product type attributes, TikTok Shop product attributes), required ones first, with the values they allow, and on eBay the conditions it allows. Send them in a create item's attributes and ebay.condition_id.
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 400: The request is invalid. See invalid_fields.
@@ -1305,7 +1329,7 @@ export function createResources(transport: Transport) {
       /**
        * Preview a change (`POST /v1/changes`).
        *
-       * Every write to a store starts here. Meito reads the listings from the live store and returns the change unapplied: each item's values before and after, warnings, and whether a price drop of more than 30% needs confirming. Nothing is written until POST /v1/changes/apply. Show the preview to the user before applying it. A test key changes the sandbox; a live key changes a connected Shopify, WooCommerce, PrestaShop (8.0 or later), eBay or Etsy store. A create on eBay or Etsy also needs a category (GET /v1/categories), the category's required attributes (GET /v1/categories/attributes), at least one photo and, on eBay, a condition, on Etsy who and when made: from_product_id copies photos and description from a product in another store, and the store's settings (GET /v1/stores/settings) are filled in when the store has one of a kind. The preview checks all of it with the store and lists every problem at once, and its listing shows what will be created.
+       * Every write to a store starts here. Meito reads the listings from the live store and returns the change unapplied: each item's values before and after, warnings, and whether a price drop of more than 30% needs confirming. Nothing is written until POST /v1/changes/apply. Show the preview to the user before applying it. A test key changes the sandbox; a live key changes a connected Shopify, WooCommerce, PrestaShop (8.0 or later), eBay, Etsy, Amazon or TikTok Shop store. A create on eBay, Etsy, Amazon or TikTok Shop also needs a category (GET /v1/categories), the category's required attributes (GET /v1/categories/attributes), at least one photo and, on eBay, a condition, on Etsy who and when made, on TikTok Shop the package weight; an Amazon create that names an asin needs none of these. from_product_id copies photos and description from a product in another store, and the store's settings (GET /v1/stores/settings) are filled in when the store has one of a kind. The preview checks all of it with the store and lists every problem at once, and its listing shows what will be created.
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 400: The request is invalid. See invalid_fields.
