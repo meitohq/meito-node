@@ -622,6 +622,8 @@ export type ChangesPreviewParams = {
 /** Response of `POST /v1/changes`. */
 export type ChangesPreviewResponse = {
   id: string;
+  /** The change's page on Meito's dashboard, to hand to the user: there they see every item and warning, and apply or undo the change themselves. It opens only for someone signed in to this workspace. */
+  url: string;
   /** test calls the sandbox; live calls your connected stores. */
   mode: "test" | "live";
   store_id: string;
@@ -726,6 +728,8 @@ export type ChangesListResponse = {
   /** Newest first. */
   data: {
     id: string;
+    /** The change's page on Meito's dashboard, to hand to the user: there they see every item and warning, and apply or undo the change themselves. It opens only for someone signed in to this workspace. */
+    url: string;
     /** test calls the sandbox; live calls your connected stores. */
     mode: "test" | "live";
     store_id: string;
@@ -825,6 +829,8 @@ export type ChangesApplyParams = {
 /** Response of `POST /v1/changes/apply`. */
 export type ChangesApplyResponse = {
   id: string;
+  /** The change's page on Meito's dashboard, to hand to the user: there they see every item and warning, and apply or undo the change themselves. It opens only for someone signed in to this workspace. */
+  url: string;
   /** test calls the sandbox; live calls your connected stores. */
   mode: "test" | "live";
   store_id: string;
@@ -919,6 +925,8 @@ export type ChangesUndoParams = {
 /** Response of `POST /v1/changes/undo`. */
 export type ChangesUndoResponse = {
   id: string;
+  /** The change's page on Meito's dashboard, to hand to the user: there they see every item and warning, and apply or undo the change themselves. It opens only for someone signed in to this workspace. */
+  url: string;
   /** test calls the sandbox; live calls your connected stores. */
   mode: "test" | "live";
   store_id: string;
@@ -1464,7 +1472,7 @@ export function createResources(transport: Transport) {
       /**
        * Preview a change (`POST /v1/changes`).
        *
-       * Every write to a store starts here. Meito reads the listings from the live store and returns the change unapplied: each item's values before and after, warnings, and whether a price drop of more than 30% needs confirming. Nothing is written until POST /v1/changes/apply. Show the preview to the user before applying it. A test key changes the sandbox; a live key changes a connected Shopify, WooCommerce, PrestaShop (8.0 or later), eBay, Etsy, Amazon or TikTok Shop store. A create on eBay, Etsy, Amazon or TikTok Shop also needs a category (GET /v1/categories), the category's required attributes (GET /v1/categories/attributes), at least one photo and, on eBay, a condition, on Etsy who and when made, on TikTok Shop the package weight; an Amazon create that names an asin needs none of these. from_product_id copies photos and description from a product in another store, and the store's settings (GET /v1/stores/settings) are filled in when the store has one of a kind. The preview checks all of it with the store and lists every problem at once, and its listing shows what will be created.
+       * Every write to a store starts here. Meito reads the listings from the live store and returns the change unapplied: each item's values before and after, warnings, and whether a price drop of more than 30% needs confirming. Nothing is written until POST /v1/changes/apply. Show the preview to the user before applying it, or give them its url, where they can apply it themselves. A test key changes the sandbox; a live key changes a connected Shopify, WooCommerce, PrestaShop (8.0 or later), eBay, Etsy, Amazon or TikTok Shop store. A create on eBay, Etsy, Amazon or TikTok Shop also needs a category (GET /v1/categories), the category's required attributes (GET /v1/categories/attributes), at least one photo and, on eBay, a condition, on Etsy who and when made, on TikTok Shop the package weight; an Amazon create that names an asin needs none of these. from_product_id copies photos and description from a product in another store, and the store's settings (GET /v1/stores/settings) are filled in when the store has one of a kind. The preview checks all of it with the store and lists every problem at once, and its listing shows what will be created.
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 400: The request is invalid. See invalid_fields.
