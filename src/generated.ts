@@ -38,6 +38,12 @@ export type HealthReadResponse = {
   timestamp: string;
 };
 
+/** Parameters of `GET /v1/stores`. */
+export type StoresListParams = {
+  /** Only the stores of this client: the client_ref given when creating their connect link. */
+  client_ref?: string;
+};
+
 /** Response of `GET /v1/stores`. */
 export type StoresListResponse = {
   /** test calls the sandbox; live calls your connected stores. */
@@ -52,9 +58,17 @@ export type StoresListResponse = {
     name: string;
     /** ISO 4217 code, such as EUR. */
     currency: string;
+    /** Whose client the store belongs to: the client_ref of the connect link that connected it (POST /v1/connect-links), or null for the workspace's own stores. */
+    client_ref: string | null;
   }[];
   /** A next step, present when the list is empty. */
   agent_hint?: string;
+};
+
+/** Parameters of `GET /v1/connections`. */
+export type ConnectionsListParams = {
+  /** Only the stores of this client: the client_ref given when creating their connect link. */
+  client_ref?: string;
 };
 
 /** Response of `GET /v1/connections`. */
@@ -79,9 +93,81 @@ export type ConnectionsListResponse = {
     import_status: "idle" | "pending" | "running" | "failed";
     /** When the catalog copy was last completed; null before the first import. An Etsy shop's products leave the API once they are more than 6 hours old. */
     last_imported_at: string | null;
+    /** Whose client the store belongs to: the client_ref of the connect link that connected it (POST /v1/connect-links), or null for the workspace's own stores. */
+    client_ref: string | null;
   }[];
   /** A next step, present when the list is empty. */
   agent_hint?: string;
+};
+
+/** Parameters of `POST /v1/connect-links`. */
+export type ConnectCreateParams = {
+  /** Your own ID for this client: up to 128 letters, digits, and _ . : -. Every store they connect carries it. Do not use a name or an email address. */
+  client_ref: string;
+  /** Where the client's browser goes when they finish: https://, or http://localhost while you develop. Meito adds meito_result, meito_link_id and, once connected, meito_store_id to its query. */
+  return_url: string;
+  /** Your name as this client knows it, shown on the page instead of the one saved on the dashboard. A live link needs one of the two. */
+  brand_name?: string;
+  /** An https:// image shown beside the name, instead of the one saved on the dashboard. */
+  brand_logo_url?: string;
+  /** How long the link works: 5 to 1440 minutes, 60 by default. */
+  expires_in_minutes?: number;
+};
+
+/** Response of `POST /v1/connect-links`. */
+export type ConnectCreateResponse = {
+  /** Link ID; read its outcome with it. */
+  id: string;
+  /** test calls the sandbox; live calls your connected stores. */
+  mode: "test" | "live";
+  /** Your ID for the client, as you sent it. */
+  client_ref: string;
+  /** pending until the client connects a store; connected once they did; expired when the time ran out first. */
+  status: "pending" | "connected" | "expired";
+  /** Why the client's last attempt connected nothing: declined (they or the platform said no), linked_elsewhere (the store already belongs to another account or client) or failed (the platform did not answer or refused). The link still works while it is pending. Null when nothing went wrong. */
+  failure: "declined" | "linked_elsewhere" | "failed" | null;
+  /** The store the client connected, as in GET /v1/stores; null until then, or once that store was disconnected and deleted. */
+  store_id: string | null;
+  /** Where the client's browser goes back to. */
+  return_url: string;
+  /** ISO 8601, UTC. */
+  created_at: string;
+  /** When the link stops working. A client who starts connecting just before gets up to 30 minutes to finish. */
+  expires_at: string;
+  /** When the store was connected; null until then. */
+  completed_at: string | null;
+  /** Send the client here: redirect their browser to it or give them the link. It connects one store, once. Anyone who has it can use it, so give it only to this client. */
+  url: string;
+};
+
+/** Parameters of `GET /v1/connect-links`. */
+export type ConnectReadParams = {
+  /** The link's ID, from POST /v1/connect-links. */
+  id: string;
+};
+
+/** Response of `GET /v1/connect-links`. */
+export type ConnectReadResponse = {
+  /** Link ID; read its outcome with it. */
+  id: string;
+  /** test calls the sandbox; live calls your connected stores. */
+  mode: "test" | "live";
+  /** Your ID for the client, as you sent it. */
+  client_ref: string;
+  /** pending until the client connects a store; connected once they did; expired when the time ran out first. */
+  status: "pending" | "connected" | "expired";
+  /** Why the client's last attempt connected nothing: declined (they or the platform said no), linked_elsewhere (the store already belongs to another account or client) or failed (the platform did not answer or refused). The link still works while it is pending. Null when nothing went wrong. */
+  failure: "declined" | "linked_elsewhere" | "failed" | null;
+  /** The store the client connected, as in GET /v1/stores; null until then, or once that store was disconnected and deleted. */
+  store_id: string | null;
+  /** Where the client's browser goes back to. */
+  return_url: string;
+  /** ISO 8601, UTC. */
+  created_at: string;
+  /** When the link stops working. A client who starts connecting just before gets up to 30 minutes to finish. */
+  expires_at: string;
+  /** When the store was connected; null until then. */
+  completed_at: string | null;
 };
 
 /** Parameters of `GET /v1/products`. */
@@ -1037,12 +1123,20 @@ export type Operations = {
     response: HealthReadResponse;
   };
   "stores.list": {
-    params: undefined;
+    params: StoresListParams;
     response: StoresListResponse;
   };
   "connections.list": {
-    params: undefined;
+    params: ConnectionsListParams;
     response: ConnectionsListResponse;
+  };
+  "connect.create": {
+    params: ConnectCreateParams;
+    response: ConnectCreateResponse;
+  };
+  "connect.read": {
+    params: ConnectReadParams;
+    response: ConnectReadResponse;
   };
   "products.list": {
     params: ProductsListParams;
@@ -1134,15 +1228,17 @@ export function createResources(transport: Transport) {
       /**
        * List stores (`GET /v1/stores`).
        *
-       * A test key lists the sandbox's fake stores. A live key lists the workspace's connected stores that currently work; see GET /v1/connections for every connection and its status.
+       * A test key lists the sandbox's fake stores. A live key lists the workspace's connected stores that currently work; see GET /v1/connections for every connection and its status. client_ref keeps only one client's stores.
        *
        * Fails with a `MeitoError` whose `status` is:
+       * - 400: The request is invalid. See invalid_fields.
        * - 401: The API key is missing or invalid.
        */
-      list: (options?: RequestOptions): Promise<StoresListResponse> =>
+      list: (params?: StoresListParams, options?: RequestOptions): Promise<StoresListResponse> =>
         transport.request({
           method: "GET",
           path: "/v1/stores",
+          query: params,
           options,
         }),
       /**
@@ -1167,15 +1263,54 @@ export function createResources(transport: Transport) {
       /**
        * List connections (`GET /v1/connections`).
        *
-       * A live key lists the stores connected to the workspace, with their status and catalog import. A test key lists the sandbox's fake stores, always connected. Connect a Shopify, PrestaShop or WooCommerce store from the dashboard.
+       * A live key lists the stores connected to the workspace, with their status and catalog import. A test key lists the sandbox's fake stores, always connected. client_ref keeps only one client's stores. Connect your own Shopify, PrestaShop or WooCommerce store from the dashboard, or a client's with POST /v1/connect-links.
        *
        * Fails with a `MeitoError` whose `status` is:
+       * - 400: The request is invalid. See invalid_fields.
        * - 401: The API key is missing or invalid.
        */
-      list: (options?: RequestOptions): Promise<ConnectionsListResponse> =>
+      list: (params?: ConnectionsListParams, options?: RequestOptions): Promise<ConnectionsListResponse> =>
         transport.request({
           method: "GET",
           path: "/v1/connections",
+          query: params,
+          options,
+        }),
+    },
+    connect: {
+      /**
+       * Create a connect link (`POST /v1/connect-links`).
+       *
+       * Creates a link with which one of your clients connects their own store, without a Meito account. They see who is asking, pick a platform, approve Meito there and come back to your return_url; the store then appears in GET /v1/stores with your client_ref. The link connects one store, once, and never touches another client's stores. A test key's link opens a simulated approval and gives the client a fake store of their own.
+       *
+       * Fails with a `MeitoError` whose `status` is:
+       * - 400: The request is invalid. See invalid_fields.
+       * - 401: The API key is missing or invalid.
+       * - 409: A request with this Idempotency-Key is still running. Retry shortly.
+       * - 422: This Idempotency-Key was already used with a different request.
+       */
+      create: (params: ConnectCreateParams, options?: RequestOptions): Promise<ConnectCreateResponse> =>
+        transport.request({
+          method: "POST",
+          path: "/v1/connect-links",
+          body: params,
+          options,
+        }),
+      /**
+       * Read a connect link (`GET /v1/connect-links`).
+       *
+       * Shows whether the client connected a store and which one. Check it when the client comes back: they can edit the address their browser opens, so do not trust the query parameters alone. Links are kept for 30 days after they expire.
+       *
+       * Fails with a `MeitoError` whose `status` is:
+       * - 400: The request is invalid. See invalid_fields.
+       * - 401: The API key is missing or invalid.
+       * - 404: No link with this ID exists in this workspace and mode.
+       */
+      read: (params: ConnectReadParams, options?: RequestOptions): Promise<ConnectReadResponse> =>
+        transport.request({
+          method: "GET",
+          path: "/v1/connect-links",
+          query: params,
           options,
         }),
     },
