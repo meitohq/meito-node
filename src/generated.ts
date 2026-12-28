@@ -89,9 +89,9 @@ export type ConnectionsListResponse = {
     status: "connected" | "needs_reconnect" | "disconnected";
     /** Products in Meito's catalog copy of this store. */
     product_count: number;
-    /** The catalog import: pending or running while the copy is being filled, failed when the last attempt gave up, idle otherwise. Etsy shops are imported again every 5 hours, because Etsy's terms limit how old listing data may be. */
+    /** The catalog import: pending or running while the copy is being filled, failed when the last attempt gave up, idle otherwise. eBay and Etsy stores are imported again every 5 hours, because their terms limit how old listing data may be. */
     import_status: "idle" | "pending" | "running" | "failed";
-    /** When the catalog copy was last completed; null before the first import. An Etsy shop's products leave the API once they are more than 6 hours old. */
+    /** When the catalog copy was last completed; null before the first import. An eBay or Etsy store's products leave the API once they are more than 6 hours old. */
     last_imported_at: string | null;
     /** Whose client the store belongs to: the client_ref of the connect link that connected it (POST /v1/connect-links), or null for the workspace's own stores. */
     client_ref: string | null;
