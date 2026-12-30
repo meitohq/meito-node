@@ -257,7 +257,7 @@ export type FeedsReadResponse = {
     /** The product's id, as in GET /v1/products. */
     product_id: string;
     title: string;
-    /** What the channel requires and the store does not give: link when shoppers cannot see the product (a draft, a disabled product, one not on the Shopify Online Store), image_link when it has no image, price when it is zero. */
+    /** What the channel requires and the store does not give: link when shoppers cannot see the product (a draft, a disabled product, one not on the Shopify Online Store) or its address is longer than the channel takes, image_link when it has no image, price when it is zero. */
     missing: Array<"link" | "image_link" | "price">;
   }[];
   /** When Meito last finished reading the store, which is what the feed shows; null for a sandbox store or before the first import. */
@@ -268,6 +268,150 @@ export type FeedsReadResponse = {
   next_cursor: string | null;
   /** A next step, when there is one. */
   agent_hint?: string;
+};
+
+/** Parameters of `POST /v1/feeds`. */
+export type FeedsCreateParams = {
+  /** The store: a connection ID from GET /v1/connections (Shopify, WooCommerce or PrestaShop), or a sandbox store with a test key. */
+  store_id: string;
+  /** meta (Facebook and Instagram catalogs), tiktok (TikTok Ads catalogs, not TikTok Shop) or pinterest (Pinterest catalogs). */
+  channel: "meta" | "tiktok" | "pinterest";
+};
+
+/** Response of `POST /v1/feeds`. */
+export type FeedsCreateResponse = {
+  id: string;
+  /** test calls the sandbox; live calls your connected stores. */
+  mode: "test" | "live";
+  store_id: string;
+  /** Whose client the store belongs to: the client_ref of the connect link that connected it (POST /v1/connect-links), or null for the workspace's own stores. */
+  client_ref: string | null;
+  /** meta (Facebook and Instagram catalogs), tiktok (TikTok Ads catalogs, not TikTok Shop) or pinterest (Pinterest catalogs). */
+  channel: "meta" | "tiktok" | "pinterest";
+  /** The address to paste in the channel's catalog manager as a scheduled feed. It answers the whole store as one CSV file, without a key: anyone who has it can read the feed. */
+  url: string;
+  /** waiting: the first file is not built yet, and the address answers 503. ok: the last refresh worked. failing: the last refresh did not work; the address keeps serving the last good file, if there is one, and problem says why. */
+  status: "waiting" | "ok" | "failing";
+  /** Why the feed is failing; null otherwise. */
+  problem: string | null;
+  /** When the file being served was built; null before the first. */
+  built_at: string | null;
+  /** Products in the file; null before the first. */
+  products_in: number | null;
+  /** Products of the store left out of the file; GET /v1/feeds/check says why. */
+  products_out: number | null;
+  /** When the address was last opened, by the channel or anyone. */
+  last_fetched_at: string | null;
+  created_at: string;
+  /** A next step, when there is one. */
+  agent_hint?: string;
+};
+
+/** Parameters of `GET /v1/feeds/check`. */
+export type FeedsCheckParams = {
+  /** The store to check: a connection ID from GET /v1/connections (Shopify, WooCommerce or PrestaShop), or a sandbox store with a test key. */
+  store_id: string;
+  /** meta (Facebook and Instagram catalogs), tiktok (TikTok Ads catalogs, not TikTok Shop) or pinterest (Pinterest catalogs). */
+  channel: "meta" | "tiktok" | "pinterest";
+  /** next_cursor from the previous page. */
+  cursor?: string;
+  /** Products checked per page, 1 to 200; 100 by default. */
+  limit?: number;
+};
+
+/** Response of `GET /v1/feeds/check`. */
+export type FeedsCheckResponse = {
+  /** test calls the sandbox; live calls your connected stores. */
+  mode: "test" | "live";
+  store_id: string;
+  /** meta (Facebook and Instagram catalogs), tiktok (TikTok Ads catalogs, not TikTok Shop) or pinterest (Pinterest catalogs). */
+  channel: "meta" | "tiktok" | "pinterest";
+  /** Products this page checked. */
+  checked: number;
+  /** Of those, how many the feed includes; the rest are left out. */
+  included: number;
+  /** The products of this page with a problem, each with every problem found; a product that is fine is not listed. */
+  data: {
+    /** The product's id, as in GET /v1/products. */
+    product_id: string;
+    title: string;
+    /** Whether the feed has this product. */
+    included: boolean;
+    problems: {
+      /** The feed's field that has the problem. */
+      field: "title" | "description" | "price" | "link" | "image_link" | "brand" | "item_group_id" | "gtin";
+      /** missing: the store gives no value; too_long: over the channel's limit; invalid: not in the format the channel reads; unsupported: a kind of value the channel does not take. */
+      code: "missing" | "too_long" | "invalid" | "unsupported";
+      /** left_out: the product is not in the feed until this is fixed. limited: it is in the feed, but the channel may refuse it or show it worse. */
+      effect: "left_out" | "limited";
+      /** Why the channel refuses or limits it. */
+      reason: string;
+      /** What to do about it. */
+      fix: string;
+    }[];
+  }[];
+  /** When Meito last finished reading the store, which is what was checked; null for a sandbox store or before the first import. */
+  last_imported_at: string | null;
+  /** Things about the whole feed to check. Empty when there are none. */
+  notices: string[];
+  /** Pass as cursor for the next page; null on the last page. */
+  next_cursor: string | null;
+  /** A next step, when there is one. */
+  agent_hint?: string;
+};
+
+/** Parameters of `GET /v1/feeds/links`. */
+export type FeedsListParams = {
+  /** Only this store's links. */
+  store_id?: string;
+  /** Only the stores of this client: the client_ref given when creating their connect link. */
+  client_ref?: string;
+};
+
+/** Response of `GET /v1/feeds/links`. */
+export type FeedsListResponse = {
+  /** Newest first. */
+  data: {
+    id: string;
+    /** test calls the sandbox; live calls your connected stores. */
+    mode: "test" | "live";
+    store_id: string;
+    /** Whose client the store belongs to: the client_ref of the connect link that connected it (POST /v1/connect-links), or null for the workspace's own stores. */
+    client_ref: string | null;
+    /** meta (Facebook and Instagram catalogs), tiktok (TikTok Ads catalogs, not TikTok Shop) or pinterest (Pinterest catalogs). */
+    channel: "meta" | "tiktok" | "pinterest";
+    /** The address to paste in the channel's catalog manager as a scheduled feed. It answers the whole store as one CSV file, without a key: anyone who has it can read the feed. */
+    url: string;
+    /** waiting: the first file is not built yet, and the address answers 503. ok: the last refresh worked. failing: the last refresh did not work; the address keeps serving the last good file, if there is one, and problem says why. */
+    status: "waiting" | "ok" | "failing";
+    /** Why the feed is failing; null otherwise. */
+    problem: string | null;
+    /** When the file being served was built; null before the first. */
+    built_at: string | null;
+    /** Products in the file; null before the first. */
+    products_in: number | null;
+    /** Products of the store left out of the file; GET /v1/feeds/check says why. */
+    products_out: number | null;
+    /** When the address was last opened, by the channel or anyone. */
+    last_fetched_at: string | null;
+    created_at: string;
+    /** A next step, when there is one. */
+    agent_hint?: string;
+  }[];
+  /** A next step, when there is one. */
+  agent_hint?: string;
+};
+
+/** Parameters of `POST /v1/feeds/delete`. */
+export type FeedsDeleteParams = {
+  /** The feed link's id, from GET /v1/feeds/links. */
+  id: string;
+};
+
+/** Response of `POST /v1/feeds/delete`. */
+export type FeedsDeleteResponse = {
+  id: string;
+  deleted: true;
 };
 
 /** Parameters of `GET /v1/matches/proposals`. */
@@ -587,13 +731,13 @@ export type ChangesPreviewParams = {
       stock?: number;
       /** The whole new description, HTML or plain text (its line breaks are kept). Scripts, forms and embedded pages are refused. */
       description?: string;
-      /** The photos the product should have, in order, first one shown first: keep one by sending its URL as GET /v1/products?view=full lists it, add one by sending the public https URL of a JPEG, PNG or GIF, remove one by leaving it out, reorder by sending them in another order. */
+      /** The photos the product should have, in order, first one shown first: keep one by sending its URL as GET /v1/products?view=full lists it, add one by sending the public https URL of a JPEG, PNG or GIF, reorder by sending them in another order. Leaving one out removes it on WooCommerce; on Shopify it is refused, since Shopify would delete it for good. */
       photos?: string[];
       /** The categories the product should be in, from GET /v1/categories, replacing the ones it has. Shopify takes exactly one. */
       category_ids?: string[];
       /** Shopify only: the merchant's own product type, free text; null removes it. On WooCommerce set category_ids. */
       product_type?: string | null;
-      /** The brand (Shopify's vendor); null removes it. A WooCommerce store gets a new brand when it has none with this name. */
+      /** The brand (Shopify's vendor); null removes it (Shopify then shows the store's name). A WooCommerce store gets a new brand when it has none with this name. */
       brand?: string | null;
       /** EAN, UPC or ISBN; null removes it. */
       barcode?: string | null;
@@ -1373,6 +1517,22 @@ export type Operations = {
     params: FeedsReadParams;
     response: FeedsReadResponse;
   };
+  "feeds.create": {
+    params: FeedsCreateParams;
+    response: FeedsCreateResponse;
+  };
+  "feeds.check": {
+    params: FeedsCheckParams;
+    response: FeedsCheckResponse;
+  };
+  "feeds.list": {
+    params: FeedsListParams;
+    response: FeedsListResponse;
+  };
+  "feeds.delete": {
+    params: FeedsDeleteParams;
+    response: FeedsDeleteResponse;
+  };
   "matches.proposals": {
     params: MatchesProposalsParams;
     response: MatchesProposalsResponse;
@@ -1576,7 +1736,7 @@ export function createResources(transport: Transport) {
       /**
        * Export a catalog feed (`GET /v1/feeds`).
        *
-       * One store's products as a catalog feed for Meta, TikTok or Pinterest, ready to upload in the channel's catalog manager. Columns: id (sku_id for TikTok), title, description, availability (in stock or out of stock), condition (always new), price (19.99 EUR), link, image_link, brand, item_group_id (the product a variant belongs to), gtin (the barcode, when it is all digits) and product_type (the merchant's own category, levels joined with ' > '). Built from Meito's catalog copy as of the store's last import, which Meito refreshes daily: a description falls back to the title and a brand to the store's name, and a product shoppers cannot see, or without an image or a price, is left out and listed in skipped. Shopify, WooCommerce and PrestaShop stores only: eBay and Etsy listings cannot be exported (their API terms), and Google Shopping is not a channel.
+       * One store's products as a catalog feed for Meta, TikTok or Pinterest, a page at a time, to upload in the channel's catalog manager. To give the channel one address it fetches by itself, create a feed link with POST /v1/feeds instead. Columns: id (sku_id for TikTok), title, description, availability (in stock or out of stock), condition (always new), price (19.99 EUR), link, image_link, brand, item_group_id (the product a variant belongs to), gtin (the barcode, when it is all digits) and product_type (the merchant's own category, levels joined with ' > '). Built from Meito's catalog copy as of the store's last import, which Meito refreshes daily: a description falls back to the title and a brand to the store's name, and a product shoppers cannot see, or without an image or a price, is left out and listed in skipped. Shopify, WooCommerce and PrestaShop stores only: eBay and Etsy listings cannot be exported (their API terms), and Google Shopping is not a channel.
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 400: The request is invalid. See invalid_fields.
@@ -1588,6 +1748,77 @@ export function createResources(transport: Transport) {
           method: "GET",
           path: "/v1/feeds",
           query: params,
+          options,
+        }),
+      /**
+       * Create a feed link (`POST /v1/feeds`).
+       *
+       * Creates an address that a channel fetches by itself: the store's whole catalog as one CSV file for Meta, TikTok or Pinterest. Paste it as a scheduled feed in the channel's catalog manager. Meito builds the file again after each time it reads the store, at least once a day, and after each change you apply through Meito; if a refresh fails, the last good file stays. A store has one link per channel. Check the products first with GET /v1/feeds/check. eBay and Etsy listings cannot be exported (their API terms).
+       *
+       * Fails with a `MeitoError` whose `status` is:
+       * - 400: The request is invalid. See invalid_fields.
+       * - 401: The API key is missing or invalid.
+       * - 404: store_id names no store this key can reach.
+       * - 409: A request with this Idempotency-Key is still running. Retry shortly. Or: The store already has a link for this channel.
+       * - 422: This Idempotency-Key was already used with a different request.
+       */
+      create: (params: FeedsCreateParams, options?: RequestOptions): Promise<FeedsCreateResponse> =>
+        transport.request({
+          method: "POST",
+          path: "/v1/feeds",
+          body: params,
+          options,
+        }),
+      /**
+       * Check a catalog feed (`GET /v1/feeds/check`).
+       *
+       * Lists the products of a store that a channel would refuse or limit, before you give it the feed: which field, why, and how to fix it. It checks Meito's copy of the store against the channel's published rules; it does not open images or product pages, so an image that is too small, or a price that differs from the page, shows only in the channel. No feed link is needed.
+       *
+       * Fails with a `MeitoError` whose `status` is:
+       * - 400: The request is invalid. See invalid_fields.
+       * - 401: The API key is missing or invalid.
+       * - 404: store_id names no store this key can reach.
+       */
+      check: (params: FeedsCheckParams, options?: RequestOptions): Promise<FeedsCheckResponse> =>
+        transport.request({
+          method: "GET",
+          path: "/v1/feeds/check",
+          query: params,
+          options,
+        }),
+      /**
+       * List feed links (`GET /v1/feeds/links`).
+       *
+       * The feed links of this workspace, in the key's mode, each with its address, when its file was last built and last fetched, how many products are in it, and whether its last refresh worked.
+       *
+       * Fails with a `MeitoError` whose `status` is:
+       * - 400: The request is invalid. See invalid_fields.
+       * - 401: The API key is missing or invalid.
+       */
+      list: (params?: FeedsListParams, options?: RequestOptions): Promise<FeedsListResponse> =>
+        transport.request({
+          method: "GET",
+          path: "/v1/feeds/links",
+          query: params,
+          options,
+        }),
+      /**
+       * Delete a feed link (`POST /v1/feeds/delete`).
+       *
+       * The address stops working at once and its file is deleted. To replace an address that leaked, delete the link and create it again: the new one has another address, which you then paste in the channel. The channel keeps the products it already has until you change its feed there.
+       *
+       * Fails with a `MeitoError` whose `status` is:
+       * - 400: The request is invalid. See invalid_fields.
+       * - 401: The API key is missing or invalid.
+       * - 404: id names no feed link this key can reach.
+       * - 409: A request with this Idempotency-Key is still running. Retry shortly.
+       * - 422: This Idempotency-Key was already used with a different request.
+       */
+      delete: (params: FeedsDeleteParams, options?: RequestOptions): Promise<FeedsDeleteResponse> =>
+        transport.request({
+          method: "POST",
+          path: "/v1/feeds/delete",
+          body: params,
           options,
         }),
     },
@@ -1758,7 +1989,7 @@ export function createResources(transport: Transport) {
       /**
        * Preview an undo (`POST /v1/changes/undo`).
        *
-       * Previews the reversal of an applied change as a new change, which POST /v1/changes/apply applies like any other. Only items the store still holds as the change left them are reversed; the others are listed in warnings as not_undone. Every field goes back to what the store held, photos included: a removed photo stays in the store's own files, and undo puts it back from there. Undoing a created listing ends it (it is not deleted); undoing an end relists it.
+       * Previews the reversal of an applied change as a new change, which POST /v1/changes/apply applies like any other. Only items the store still holds as the change left them are reversed; the others are listed in warnings as not_undone. Every field goes back to what the store held, photos included: a photo removed on WooCommerce stays in its media library, and undo puts it back from there. Undoing a created listing ends it (it is not deleted); undoing an end relists it.
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 400: The request is invalid. See invalid_fields.
