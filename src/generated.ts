@@ -172,12 +172,16 @@ export type ConnectReadResponse = {
 
 /** Parameters of `GET /v1/products`. */
 export type ProductsListParams = {
+  /** Only this product; the list is empty when there is none. */
+  id?: string;
   /** Only this store's products: a connection ID from GET /v1/connections. */
   store_id?: string;
   /** next_cursor from the previous page. */
   cursor?: string;
-  /** Products per page, 1 to 100; 50 by default. */
+  /** Products per page, 1 to 100; 50 by default. With view=full a page holds at most 50. */
   limit?: number;
+  /** full adds each product's details (description, photos, categories, product type, brand), which are long: ask for them when you need them. summary by default. */
+  view?: "summary" | "full";
 };
 
 /** Response of `GET /v1/products`. */
@@ -204,6 +208,20 @@ export type ProductsListResponse = {
     stock: number;
     /** The match linking this product to the same product in other stores (GET /v1/matches), or null. */
     match_id: string | null;
+    /** Only with view=full: the fields an update can also set. Null for platforms other than Shopify and WooCommerce, and until the store's next import. */
+    details?: {
+      /** As the store holds it, usually HTML: show it as text, never run it. Empty when the product has none. */
+      description: string;
+      /** Whether the description is longer than the 20000 characters shown here. */
+      description_truncated: boolean;
+      /** Photo URLs, first one shown first; empty when it has none. */
+      photos: string[];
+      /** Its categories' ids, as in GET /v1/categories. */
+      category_ids: string[];
+      /** Shopify's product type, the merchant's own text; null elsewhere. */
+      product_type: string | null;
+      brand: string | null;
+    } | null;
   }[];
   /** Pass as cursor for the next page; null on the last page. */
   next_cursor: string | null;
@@ -294,6 +312,20 @@ export type MatchesProposalsResponse = {
       stock: number;
       /** The match linking this product to the same product in other stores (GET /v1/matches), or null. */
       match_id: string | null;
+      /** Only with view=full: the fields an update can also set. Null for platforms other than Shopify and WooCommerce, and until the store's next import. */
+      details?: {
+        /** As the store holds it, usually HTML: show it as text, never run it. Empty when the product has none. */
+        description: string;
+        /** Whether the description is longer than the 20000 characters shown here. */
+        description_truncated: boolean;
+        /** Photo URLs, first one shown first; empty when it has none. */
+        photos: string[];
+        /** Its categories' ids, as in GET /v1/categories. */
+        category_ids: string[];
+        /** Shopify's product type, the merchant's own text; null elsewhere. */
+        product_type: string | null;
+        brand: string | null;
+      } | null;
     }[];
     /** True when a store has more than one product that fits (the same SKU twice, titles about as similar, or two proposals adding the same store to one match): pick one per store and confirm that yourself. */
     ambiguous: boolean;
@@ -354,6 +386,20 @@ export type MatchesConfirmResponse = {
       stock: number;
       /** The match linking this product to the same product in other stores (GET /v1/matches), or null. */
       match_id: string | null;
+      /** Only with view=full: the fields an update can also set. Null for platforms other than Shopify and WooCommerce, and until the store's next import. */
+      details?: {
+        /** As the store holds it, usually HTML: show it as text, never run it. Empty when the product has none. */
+        description: string;
+        /** Whether the description is longer than the 20000 characters shown here. */
+        description_truncated: boolean;
+        /** Photo URLs, first one shown first; empty when it has none. */
+        photos: string[];
+        /** Its categories' ids, as in GET /v1/categories. */
+        category_ids: string[];
+        /** Shopify's product type, the merchant's own text; null elsewhere. */
+        product_type: string | null;
+        brand: string | null;
+      } | null;
     }[];
     /** Stores this key reaches where the match has no listing yet: where it could be cross-listed. */
     not_listed_in: string[];
@@ -399,6 +445,20 @@ export type MatchesListResponse = {
       stock: number;
       /** The match linking this product to the same product in other stores (GET /v1/matches), or null. */
       match_id: string | null;
+      /** Only with view=full: the fields an update can also set. Null for platforms other than Shopify and WooCommerce, and until the store's next import. */
+      details?: {
+        /** As the store holds it, usually HTML: show it as text, never run it. Empty when the product has none. */
+        description: string;
+        /** Whether the description is longer than the 20000 characters shown here. */
+        description_truncated: boolean;
+        /** Photo URLs, first one shown first; empty when it has none. */
+        photos: string[];
+        /** Its categories' ids, as in GET /v1/categories. */
+        category_ids: string[];
+        /** Shopify's product type, the merchant's own text; null elsewhere. */
+        product_type: string | null;
+        brand: string | null;
+      } | null;
     }[];
     /** Stores this key reaches where the match has no listing yet: where it could be cross-listed. */
     not_listed_in: string[];
@@ -428,7 +488,7 @@ export type MatchesUnlinkResponse = {
 
 /** Parameters of `GET /v1/stores/settings`. */
 export type StoresSettingsParams = {
-  /** The store to list on: an id from GET /v1/stores. */
+  /** The store: an id from GET /v1/stores. */
   store_id: string;
 };
 
@@ -452,7 +512,7 @@ export type StoresSettingsResponse = {
 
 /** Parameters of `GET /v1/categories`. */
 export type CategoriesSearchParams = {
-  /** The store to list on: an id from GET /v1/stores. */
+  /** The store: an id from GET /v1/stores. */
   store_id: string;
   /** What the item is, in a few words, such as leather hiking boots. */
   q: string;
@@ -464,7 +524,7 @@ export type CategoriesSearchResponse = {
   mode: "test" | "live";
   /** Up to 20 categories that can take a listing, best match first. */
   data: {
-    /** Pass as category_id in a create item. */
+    /** Pass as category_id in a create item, or in category_ids in an update. */
     id: string;
     name: string;
     /** Its parents' names, from the top, then its own. */
@@ -476,7 +536,7 @@ export type CategoriesSearchResponse = {
 
 /** Parameters of `GET /v1/categories/attributes`. */
 export type CategoriesAttributesParams = {
-  /** The store to list on: an id from GET /v1/stores. */
+  /** The store: an id from GET /v1/stores. */
   store_id: string;
   /** A category id from GET /v1/categories. */
   category_id: string;
@@ -513,18 +573,30 @@ export type CategoriesAttributesResponse = {
 export type ChangesPreviewParams = {
   /** The store to change: an id from GET /v1/stores. */
   store_id: string;
-  /** 1 to 250 items, at most 50 of them create. update changes a product's title, price or stock; create adds a new product and listing (on Shopify it is published to the Online Store, and a not_published warning says when the store cannot publish it); end ends a product's listing; relist makes an ended listing active again (a relist_notice warning says when the platform does more: eBay relists as a new listing with a new item number). A change of more than 50 items is applied in the background by a job. */
+  /** 1 to 250 items, at most 50 of them create. update changes a product's title, price, stock, description, photos, category, product type, brand or barcode (the last six on Shopify and WooCommerce, in at most 100 items); create adds a new product and listing (on Shopify it is published to the Online Store, and a not_published warning says when the store cannot publish it); end ends a product's listing; relist makes an ended listing active again (a relist_notice warning says when the platform does more: eBay relists as a new listing with a new item number). A change of more than 50 items, or of more than 10 that set those six, is applied in the background by a job. */
   items: Array<{
     action: "update";
     /** The product's id from GET /v1/products. */
     product_id: string;
-    /** The new values; fields left out stay as they are. */
+    /** The new values; fields left out stay as they are. A field the store's platform cannot change is refused (field_not_supported), never ignored. */
     set: {
       title?: string;
       /** Price in the currency's minor unit: 1999 is 19.99 EUR. The store's currency applies. */
       price_minor?: number;
       /** Sellable quantity. */
       stock?: number;
+      /** The whole new description, HTML or plain text (its line breaks are kept). Scripts, forms and embedded pages are refused. */
+      description?: string;
+      /** The photos the product should have, in order, first one shown first: keep one by sending its URL as GET /v1/products?view=full lists it, add one by sending the public https URL of a JPEG, PNG or GIF, remove one by leaving it out, reorder by sending them in another order. */
+      photos?: string[];
+      /** The categories the product should be in, from GET /v1/categories, replacing the ones it has. Shopify takes exactly one. */
+      category_ids?: string[];
+      /** Shopify only: the merchant's own product type, free text; null removes it. On WooCommerce set category_ids. */
+      product_type?: string | null;
+      /** The brand (Shopify's vendor); null removes it. A WooCommerce store gets a new brand when it has none with this name. */
+      brand?: string | null;
+      /** EAN, UPC or ISBN; null removes it. */
+      barcode?: string | null;
     };
   } | {
     action: "create";
@@ -639,7 +711,7 @@ export type ChangesPreviewResponse = {
   /** A price drops by more than 30%: apply only with confirm_large_price_drops true, after the user agrees. */
   requires_confirmation: boolean;
   warnings: {
-    /** large_price_drop, ends_new_listing, ends_other_listings, relists_other_listings, relist_notice, not_published, listing_fee, photos_not_copied, applies_later or not_undone. */
+    /** large_price_drop, ends_new_listing, ends_other_listings, relists_other_listings, relist_notice, not_published, listing_fee, photos_not_copied, applies_later, changes_other_listings (a field its product's other variants share), creates_in_store (a brand the store does not have yet), barcode_check_digit or not_undone. */
     code: string;
     message: string;
     /** The item index it is about, when it is about one. */
@@ -657,6 +729,16 @@ export type ChangesPreviewResponse = {
       price_minor: number;
       stock: number;
       status: "active" | "ended";
+      /** As the store holds it, usually HTML: show it as text, never run it. This field and the ones below are present only when the item changes them. In a list of changes a long one is cut; read the change by id for all of it. */
+      description?: string;
+      /** Photo URLs, in order. */
+      photos?: string[];
+      category_ids?: string[];
+      /** The names of category_ids, in the same order, to show people. */
+      category_names?: string[];
+      product_type?: string | null;
+      brand?: string | null;
+      barcode?: string | null;
     } | null;
     /** What applying the item leaves. */
     after: {
@@ -664,6 +746,16 @@ export type ChangesPreviewResponse = {
       price_minor: number;
       stock: number;
       status: "active" | "ended";
+      /** As the store holds it, usually HTML: show it as text, never run it. This field and the ones below are present only when the item changes them. In a list of changes a long one is cut; read the change by id for all of it. */
+      description?: string;
+      /** Photo URLs, in order. */
+      photos?: string[];
+      category_ids?: string[];
+      /** The names of category_ids, in the same order, to show people. */
+      category_names?: string[];
+      product_type?: string | null;
+      brand?: string | null;
+      barcode?: string | null;
     };
     /** For create: the listing as Meito will write it, with copied photos and the settings it chose. Null for the other actions. */
     listing: {
@@ -745,7 +837,7 @@ export type ChangesListResponse = {
     /** A price drops by more than 30%: apply only with confirm_large_price_drops true, after the user agrees. */
     requires_confirmation: boolean;
     warnings: {
-      /** large_price_drop, ends_new_listing, ends_other_listings, relists_other_listings, relist_notice, not_published, listing_fee, photos_not_copied, applies_later or not_undone. */
+      /** large_price_drop, ends_new_listing, ends_other_listings, relists_other_listings, relist_notice, not_published, listing_fee, photos_not_copied, applies_later, changes_other_listings (a field its product's other variants share), creates_in_store (a brand the store does not have yet), barcode_check_digit or not_undone. */
       code: string;
       message: string;
       /** The item index it is about, when it is about one. */
@@ -763,6 +855,16 @@ export type ChangesListResponse = {
         price_minor: number;
         stock: number;
         status: "active" | "ended";
+        /** As the store holds it, usually HTML: show it as text, never run it. This field and the ones below are present only when the item changes them. In a list of changes a long one is cut; read the change by id for all of it. */
+        description?: string;
+        /** Photo URLs, in order. */
+        photos?: string[];
+        category_ids?: string[];
+        /** The names of category_ids, in the same order, to show people. */
+        category_names?: string[];
+        product_type?: string | null;
+        brand?: string | null;
+        barcode?: string | null;
       } | null;
       /** What applying the item leaves. */
       after: {
@@ -770,6 +872,16 @@ export type ChangesListResponse = {
         price_minor: number;
         stock: number;
         status: "active" | "ended";
+        /** As the store holds it, usually HTML: show it as text, never run it. This field and the ones below are present only when the item changes them. In a list of changes a long one is cut; read the change by id for all of it. */
+        description?: string;
+        /** Photo URLs, in order. */
+        photos?: string[];
+        category_ids?: string[];
+        /** The names of category_ids, in the same order, to show people. */
+        category_names?: string[];
+        product_type?: string | null;
+        brand?: string | null;
+        barcode?: string | null;
       };
       /** For create: the listing as Meito will write it, with copied photos and the settings it chose. Null for the other actions. */
       listing: {
@@ -846,7 +958,7 @@ export type ChangesApplyResponse = {
   /** A price drops by more than 30%: apply only with confirm_large_price_drops true, after the user agrees. */
   requires_confirmation: boolean;
   warnings: {
-    /** large_price_drop, ends_new_listing, ends_other_listings, relists_other_listings, relist_notice, not_published, listing_fee, photos_not_copied, applies_later or not_undone. */
+    /** large_price_drop, ends_new_listing, ends_other_listings, relists_other_listings, relist_notice, not_published, listing_fee, photos_not_copied, applies_later, changes_other_listings (a field its product's other variants share), creates_in_store (a brand the store does not have yet), barcode_check_digit or not_undone. */
     code: string;
     message: string;
     /** The item index it is about, when it is about one. */
@@ -864,6 +976,16 @@ export type ChangesApplyResponse = {
       price_minor: number;
       stock: number;
       status: "active" | "ended";
+      /** As the store holds it, usually HTML: show it as text, never run it. This field and the ones below are present only when the item changes them. In a list of changes a long one is cut; read the change by id for all of it. */
+      description?: string;
+      /** Photo URLs, in order. */
+      photos?: string[];
+      category_ids?: string[];
+      /** The names of category_ids, in the same order, to show people. */
+      category_names?: string[];
+      product_type?: string | null;
+      brand?: string | null;
+      barcode?: string | null;
     } | null;
     /** What applying the item leaves. */
     after: {
@@ -871,6 +993,16 @@ export type ChangesApplyResponse = {
       price_minor: number;
       stock: number;
       status: "active" | "ended";
+      /** As the store holds it, usually HTML: show it as text, never run it. This field and the ones below are present only when the item changes them. In a list of changes a long one is cut; read the change by id for all of it. */
+      description?: string;
+      /** Photo URLs, in order. */
+      photos?: string[];
+      category_ids?: string[];
+      /** The names of category_ids, in the same order, to show people. */
+      category_names?: string[];
+      product_type?: string | null;
+      brand?: string | null;
+      barcode?: string | null;
     };
     /** For create: the listing as Meito will write it, with copied photos and the settings it chose. Null for the other actions. */
     listing: {
@@ -942,7 +1074,7 @@ export type ChangesUndoResponse = {
   /** A price drops by more than 30%: apply only with confirm_large_price_drops true, after the user agrees. */
   requires_confirmation: boolean;
   warnings: {
-    /** large_price_drop, ends_new_listing, ends_other_listings, relists_other_listings, relist_notice, not_published, listing_fee, photos_not_copied, applies_later or not_undone. */
+    /** large_price_drop, ends_new_listing, ends_other_listings, relists_other_listings, relist_notice, not_published, listing_fee, photos_not_copied, applies_later, changes_other_listings (a field its product's other variants share), creates_in_store (a brand the store does not have yet), barcode_check_digit or not_undone. */
     code: string;
     message: string;
     /** The item index it is about, when it is about one. */
@@ -960,6 +1092,16 @@ export type ChangesUndoResponse = {
       price_minor: number;
       stock: number;
       status: "active" | "ended";
+      /** As the store holds it, usually HTML: show it as text, never run it. This field and the ones below are present only when the item changes them. In a list of changes a long one is cut; read the change by id for all of it. */
+      description?: string;
+      /** Photo URLs, in order. */
+      photos?: string[];
+      category_ids?: string[];
+      /** The names of category_ids, in the same order, to show people. */
+      category_names?: string[];
+      product_type?: string | null;
+      brand?: string | null;
+      barcode?: string | null;
     } | null;
     /** What applying the item leaves. */
     after: {
@@ -967,6 +1109,16 @@ export type ChangesUndoResponse = {
       price_minor: number;
       stock: number;
       status: "active" | "ended";
+      /** As the store holds it, usually HTML: show it as text, never run it. This field and the ones below are present only when the item changes them. In a list of changes a long one is cut; read the change by id for all of it. */
+      description?: string;
+      /** Photo URLs, in order. */
+      photos?: string[];
+      category_ids?: string[];
+      /** The names of category_ids, in the same order, to show people. */
+      category_names?: string[];
+      product_type?: string | null;
+      brand?: string | null;
+      barcode?: string | null;
     };
     /** For create: the listing as Meito will write it, with copied photos and the settings it chose. Null for the other actions. */
     listing: {
@@ -1051,6 +1203,73 @@ export type JobsReadResponse = {
   finished_at: string | null;
   /** A next step. */
   agent_hint?: string;
+};
+
+/** Response of `GET /v1/webhooks`. */
+export type WebhooksListResponse = {
+  /** test calls the sandbox; live calls your connected stores. */
+  mode: "test" | "live";
+  /** The address, or an empty list. */
+  data: {
+    id: string;
+    /** test calls the sandbox; live calls your connected stores. */
+    mode: "test" | "live";
+    /** Where Meito posts the events. */
+    url: string;
+    /** The events it receives: all of them. */
+    events: Array<"product.changed" | "stock.changed" | "change.applied" | "change.failed">;
+    /** ISO 8601, UTC. */
+    created_at: string;
+    /** When the address last accepted an event; null before that. */
+    last_delivered_at: string | null;
+    /** The latest delivery that failed, even if a later one worked; null when none has. */
+    last_failure: {
+      at: string;
+      /** http_ and the status your server answered (http_500), or timeout, unreachable, redirect (Meito does not follow redirects) or address_refused (the name now leads to a private network). */
+      reason: string;
+    } | null;
+  }[];
+};
+
+/** Parameters of `POST /v1/webhooks`. */
+export type WebhooksCreateParams = {
+  /** A public https:// address of your server. Addresses inside private networks are refused. */
+  url: string;
+};
+
+/** Response of `POST /v1/webhooks`. */
+export type WebhooksCreateResponse = {
+  id: string;
+  /** test calls the sandbox; live calls your connected stores. */
+  mode: "test" | "live";
+  /** Where Meito posts the events. */
+  url: string;
+  /** The events it receives: all of them. */
+  events: Array<"product.changed" | "stock.changed" | "change.applied" | "change.failed">;
+  /** ISO 8601, UTC. */
+  created_at: string;
+  /** When the address last accepted an event; null before that. */
+  last_delivered_at: string | null;
+  /** The latest delivery that failed, even if a later one worked; null when none has. */
+  last_failure: {
+    at: string;
+    /** http_ and the status your server answered (http_500), or timeout, unreachable, redirect (Meito does not follow redirects) or address_refused (the name now leads to a private network). */
+    reason: string;
+  } | null;
+  /** Signs every delivery (whsec_…). Shown only now: store it with your server's secrets. */
+  secret: string;
+};
+
+/** Parameters of `POST /v1/webhooks/delete`. */
+export type WebhooksDeleteParams = {
+  /** The address's id, from GET /v1/webhooks. */
+  id: string;
+};
+
+/** Response of `POST /v1/webhooks/delete`. */
+export type WebhooksDeleteResponse = {
+  id: string;
+  deleted: true;
 };
 
 /** Response of `GET /v1/keys`. */
@@ -1202,6 +1421,18 @@ export type Operations = {
     params: JobsReadParams;
     response: JobsReadResponse;
   };
+  "webhooks.list": {
+    params: undefined;
+    response: WebhooksListResponse;
+  };
+  "webhooks.create": {
+    params: WebhooksCreateParams;
+    response: WebhooksCreateResponse;
+  };
+  "webhooks.delete": {
+    params: WebhooksDeleteParams;
+    response: WebhooksDeleteResponse;
+  };
   "keys.list": {
     params: undefined;
     response: KeysListResponse;
@@ -1326,7 +1557,7 @@ export function createResources(transport: Transport) {
       /**
        * List products (`GET /v1/products`).
        *
-       * Products from Meito's catalog copy of your stores: title, price, stock, SKU, barcode, the platform's ID and the match linking it to other stores. A live key reads the copy of the workspace's connected stores, filled by an import when a store is linked; a test key reads the sandbox's fake stores.
+       * Products from Meito's catalog copy of your stores: title, price, stock, SKU, barcode, the platform's ID and the match linking it to other stores. view=full adds description, photos, categories, product type and brand, to find what is missing or wrong before changing it with POST /v1/changes. A live key reads the copy of the workspace's connected stores, filled by an import when a store is linked; a test key reads the sandbox's fake stores.
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 400: The request is invalid. See invalid_fields.
@@ -1436,7 +1667,7 @@ export function createResources(transport: Transport) {
       /**
        * Find a category (`GET /v1/categories`).
        *
-       * Categories of an eBay, Etsy, Amazon or TikTok Shop store that fit an item, for a create item's category_id. eBay and Amazon (whose categories are product types) suggest them from the words; on Etsy and TikTok Shop Meito matches the words against the platform's seller categories. Then read the category's attributes with GET /v1/categories/attributes. Shopify, WooCommerce and PrestaShop creates take no category (422).
+       * Categories of a store that fit an item, for a create item's category_id (eBay, Etsy, Amazon, TikTok Shop) or an update's category_ids (Shopify, WooCommerce). eBay and Amazon (whose categories are product types) suggest them from the words; on Etsy and TikTok Shop Meito matches the words against the platform's seller categories. On Shopify they come from its product taxonomy; on WooCommerce they are the store's own. For a create, then read the category's attributes with GET /v1/categories/attributes; Shopify, WooCommerce and PrestaShop creates take no category, and PrestaShop answers 422 here.
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 400: The request is invalid. See invalid_fields.
@@ -1472,7 +1703,7 @@ export function createResources(transport: Transport) {
       /**
        * Preview a change (`POST /v1/changes`).
        *
-       * Every write to a store starts here. Meito reads the listings from the live store and returns the change unapplied: each item's values before and after, warnings, and whether a price drop of more than 30% needs confirming. Nothing is written until POST /v1/changes/apply. Show the preview to the user before applying it, or give them its url, where they can apply it themselves. A test key changes the sandbox; a live key changes a connected Shopify, WooCommerce, PrestaShop (8.0 or later), eBay, Etsy, Amazon or TikTok Shop store. A create on eBay, Etsy, Amazon or TikTok Shop also needs a category (GET /v1/categories), the category's required attributes (GET /v1/categories/attributes), at least one photo and, on eBay, a condition, on Etsy who and when made, on TikTok Shop the package weight; an Amazon create that names an asin needs none of these. from_product_id copies photos and description from a product in another store, and the store's settings (GET /v1/stores/settings) are filled in when the store has one of a kind. The preview checks all of it with the store and lists every problem at once, and its listing shows what will be created.
+       * Every write to a store starts here. Meito reads the listings from the live store and returns the change unapplied: each item's values before and after, warnings, and whether a price drop of more than 30% needs confirming. Nothing is written until POST /v1/changes/apply. Show the preview to the user before applying it, or give them its url, where they can apply it themselves. An update can also set a product's description, photos, category, product type, brand and barcode on Shopify and WooCommerce; a field the store's platform cannot take is refused with field_not_supported. A test key changes the sandbox; a live key changes a connected Shopify, WooCommerce, PrestaShop (8.0 or later), eBay, Etsy, Amazon or TikTok Shop store. A create on eBay, Etsy, Amazon or TikTok Shop also needs a category (GET /v1/categories), the category's required attributes (GET /v1/categories/attributes), at least one photo and, on eBay, a condition, on Etsy who and when made, on TikTok Shop the package weight; an Amazon create that names an asin needs none of these. from_product_id copies photos and description from a product in another store, and the store's settings (GET /v1/stores/settings) are filled in when the store has one of a kind. The preview checks all of it with the store and lists every problem at once, and its listing shows what will be created.
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 400: The request is invalid. See invalid_fields.
@@ -1508,7 +1739,7 @@ export function createResources(transport: Transport) {
       /**
        * Apply a change (`POST /v1/changes/apply`).
        *
-       * Applies a previewed change once the user has confirmed it. Meito reads the listings again first: if the store changed since the preview, nothing is written and the change becomes stale (preview again). A change of up to 50 items is applied in this request and each item's result is returned. A bigger one is applied in the background: the answer is the change with status applying and a job_id, the job starts within 30 minutes (Meito runs background work every 30 minutes) and writes at the store's rate limit, and GET /v1/jobs?id= shows its progress while GET /v1/changes?id= shows each item's result. A store applies one change at a time, so each change reads the store only after the one before it has written: while another change of the store is being applied (in a request, or in the background until its job ends), apply answers a retryable 409 store_busy and the preview stays valid. A change applies once; a retry with the same Idempotency-Key returns the first result. When the platform does not confirm a write, the answer is a retryable 503 change_outcome_unknown: the change keeps its store for a minute, since the platform may still run the write, then apply the same change again and Meito finishes it from what the store holds.
+       * Applies a previewed change once the user has confirmed it. Meito reads the listings again first: if the store changed since the preview, nothing is written and the change becomes stale (preview again). A change of up to 50 items (10 when they set descriptions, photos, categories, product types, brands or barcodes) is applied in this request and each item's result is returned. A bigger one is applied in the background: the answer is the change with status applying and a job_id, the job starts within 30 minutes (Meito runs background work every 30 minutes) and writes at the store's rate limit, and GET /v1/jobs?id= shows its progress while GET /v1/changes?id= shows each item's result. A store applies one change at a time, so each change reads the store only after the one before it has written: while another change of the store is being applied (in a request, or in the background until its job ends), apply answers a retryable 409 store_busy and the preview stays valid. A change applies once; a retry with the same Idempotency-Key returns the first result. When the platform does not confirm a write, the answer is a retryable 503 change_outcome_unknown: the change keeps its store for a minute, since the platform may still run the write, then apply the same change again and Meito finishes it from what the store holds.
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 400: The request is invalid. See invalid_fields.
@@ -1527,7 +1758,7 @@ export function createResources(transport: Transport) {
       /**
        * Preview an undo (`POST /v1/changes/undo`).
        *
-       * Previews the reversal of an applied change as a new change, which POST /v1/changes/apply applies like any other. Only items the store still holds as the change left them are reversed; the others are listed in warnings as not_undone. Undoing a created listing ends it (it is not deleted); undoing an end relists it.
+       * Previews the reversal of an applied change as a new change, which POST /v1/changes/apply applies like any other. Only items the store still holds as the change left them are reversed; the others are listed in warnings as not_undone. Every field goes back to what the store held, photos included: a removed photo stays in the store's own files, and undo puts it back from there. Undoing a created listing ends it (it is not deleted); undoing an end relists it.
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 400: The request is invalid. See invalid_fields.
@@ -1560,6 +1791,59 @@ export function createResources(transport: Transport) {
           method: "GET",
           path: "/v1/jobs",
           query: params,
+          options,
+        }),
+    },
+    webhooks: {
+      /**
+       * Read your webhook address (`GET /v1/webhooks`).
+       *
+       * The address that receives this workspace's events, with when it last accepted one and its latest failure. A live key reads the one for your connected stores, a test key the one for the sandbox.
+       *
+       * Fails with a `MeitoError` whose `status` is:
+       * - 401: The API key is missing or invalid.
+       */
+      list: (options?: RequestOptions): Promise<WebhooksListResponse> =>
+        transport.request({
+          method: "GET",
+          path: "/v1/webhooks",
+          options,
+        }),
+      /**
+       * Set your webhook address (`POST /v1/webhooks`).
+       *
+       * Meito posts an event to this address when a product or its stock changes in a store, and when a change you asked for is applied or fails. A workspace has one address for live keys and one for test keys; delete the current one to use another. The answer holds the signing secret, shown only once. Shopify and WooCommerce tell Meito of a change, usually within a minute or two; other stores' changes arrive when Meito next reads them.
+       *
+       * Fails with a `MeitoError` whose `status` is:
+       * - 400: The request is invalid. See invalid_fields.
+       * - 401: The API key is missing or invalid.
+       * - 409: A request with this Idempotency-Key is still running. Retry shortly. Or: This workspace and mode already have an address: delete it first.
+       * - 422: This Idempotency-Key was already used with a different request.
+       */
+      create: (params: WebhooksCreateParams, options?: RequestOptions): Promise<WebhooksCreateResponse> =>
+        transport.request({
+          method: "POST",
+          path: "/v1/webhooks",
+          body: params,
+          options,
+        }),
+      /**
+       * Delete your webhook address (`POST /v1/webhooks/delete`).
+       *
+       * Stops the events and drops the ones not delivered yet. A new address gets a new secret.
+       *
+       * Fails with a `MeitoError` whose `status` is:
+       * - 400: The request is invalid. See invalid_fields.
+       * - 401: The API key is missing or invalid.
+       * - 404: No address with this ID exists in this workspace and mode.
+       * - 409: A request with this Idempotency-Key is still running. Retry shortly.
+       * - 422: This Idempotency-Key was already used with a different request.
+       */
+      delete: (params: WebhooksDeleteParams, options?: RequestOptions): Promise<WebhooksDeleteResponse> =>
+        transport.request({
+          method: "POST",
+          path: "/v1/webhooks/delete",
+          body: params,
           options,
         }),
     },
