@@ -229,6 +229,146 @@ export type ProductsListResponse = {
   agent_hint?: string;
 };
 
+/** Parameters of `GET /v1/orders`. */
+export type OrdersListParams = {
+  /** Only this order; the list is empty when there is none. */
+  id?: string;
+  /** Only this store's orders: a connection ID from GET /v1/connections, or a sandbox store with a test key. */
+  store_id?: string;
+  /** Only the stores of this client: the client_ref given when creating their connect link. */
+  client_ref?: string;
+  /** Only orders with this status now. */
+  status?: "unpaid" | "to_fulfill" | "fulfilled" | "refunded" | "cancelled" | "other";
+  /** Only orders placed at or after this time (ISO 8601). */
+  created_from?: string;
+  /** Only orders placed at or before this time (ISO 8601). */
+  created_to?: string;
+  /** next_cursor from the previous page. */
+  cursor?: string;
+  /** Orders per page, 1 to 50; 20 by default. A page can hold fewer, even none, while next_cursor is set. */
+  limit?: number;
+};
+
+/** Response of `GET /v1/orders`. */
+export type OrdersListResponse = {
+  /** test calls the sandbox; live calls your connected stores. */
+  mode: "test" | "live";
+  /** Newest first, all stores together. */
+  data: {
+    /** Meito's ID for this order. */
+    id: string;
+    store_id: string;
+    platform: "sandbox" | "shopify" | "prestashop" | "woocommerce" | "ebay" | "etsy" | "amazon" | "tiktok_shop";
+    /** Whose client the store belongs to: the client_ref of the connect link that connected it (POST /v1/connect-links), or null for the workspace's own stores. */
+    client_ref: string | null;
+    /** The platform's own ID, such as gid://shopify/Order/1 or a WooCommerce order ID (123). */
+    external_id: string;
+    /** The order number the merchant sees, such as 1001; Shopify writes # before it. */
+    number: string;
+    /** unpaid: waiting for the payment, or it failed. to_fulfill: ready to ship, in full or in part (paid, or to be paid on delivery). fulfilled: everything shipped, or WooCommerce's completed. refunded: refunded in full. cancelled. other: a status a WooCommerce plugin added; platform_status names it. */
+    status: "unpaid" | "to_fulfill" | "fulfilled" | "refunded" | "cancelled" | "other";
+    /** The platform's own status: on WooCommerce its name (processing), on Shopify the payment and the fulfilment (paid, partially_fulfilled). */
+    platform_status: string;
+    /** ISO 4217 code of every amount: the store's own currency on Shopify, the order's on WooCommerce. */
+    currency: string;
+    /** What the buyer pays for the order as placed, in the currency's minor unit: 1999 is 19.99 EUR. It can include fees or tips that no other amount shows. */
+    total_minor: number;
+    tax_minor: number;
+    shipping_minor: number;
+    /** All discounts together. */
+    discount_minor: number;
+    /** Refunded so far. */
+    refunded_minor: number;
+    /** Whether the items' prices, the shipping and the discounts have tax in them. Always false on WooCommerce, which keeps them without tax. */
+    tax_included: boolean;
+    items: {
+      /** The product in GET /v1/products, or null when Meito's copy of the store does not have it (a deleted product, or an item typed in by hand). */
+      product_id: string | null;
+      /** The platform's own ID of the product or variant, as external_id in GET /v1/products; null when it has none. */
+      external_id: string | null;
+      sku: string | null;
+      title: string;
+      /** Units ordered, refunded ones included. */
+      quantity: number;
+      /** Price of one unit before discounts. */
+      unit_price_minor: number;
+      /** The line after its discounts. On Shopify a discount on the whole order is not in it, only in discount_minor. */
+      total_minor: number;
+    }[];
+    /** When it was placed. */
+    created_at: string;
+    updated_at: string;
+  }[];
+  /** Stores you asked for whose orders are missing here, all or some. Empty when every store answered. */
+  stores_left_out: {
+    store_id: string;
+    /** platform_unsupported: Meito reads no orders on this platform yet. permission_missing: the store has not given Meito access to its orders. needs_reconnect: the store must be connected again. unavailable: it did not answer in time, or not with orders; ask again. orders_unreadable: the store's other orders are here, but Meito cannot show some, such as ones in a plugin's own currency. */
+    code: "platform_unsupported" | "permission_missing" | "needs_reconnect" | "unavailable" | "orders_unreadable";
+    reason: string;
+  }[];
+  /** Pass as cursor for the next page; null on the last page. */
+  next_cursor: string | null;
+  /** A next step, when there is one. */
+  agent_hint?: string;
+};
+
+/** Parameters of `POST /v1/orders/simulate`. */
+export type OrdersSimulateParams = {
+  /** The sandbox store that sells: sandbox-store-1, or a client's fake Shopify store. */
+  store_id: string;
+  /** What is sold; a product in stock when absent. */
+  product_id?: string;
+  /** Units sold; 1 by default. */
+  quantity?: number;
+};
+
+/** Response of `POST /v1/orders/simulate`. */
+export type OrdersSimulateResponse = {
+  /** Meito's ID for this order. */
+  id: string;
+  store_id: string;
+  platform: "sandbox" | "shopify" | "prestashop" | "woocommerce" | "ebay" | "etsy" | "amazon" | "tiktok_shop";
+  /** Whose client the store belongs to: the client_ref of the connect link that connected it (POST /v1/connect-links), or null for the workspace's own stores. */
+  client_ref: string | null;
+  /** The platform's own ID, such as gid://shopify/Order/1 or a WooCommerce order ID (123). */
+  external_id: string;
+  /** The order number the merchant sees, such as 1001; Shopify writes # before it. */
+  number: string;
+  /** unpaid: waiting for the payment, or it failed. to_fulfill: ready to ship, in full or in part (paid, or to be paid on delivery). fulfilled: everything shipped, or WooCommerce's completed. refunded: refunded in full. cancelled. other: a status a WooCommerce plugin added; platform_status names it. */
+  status: "unpaid" | "to_fulfill" | "fulfilled" | "refunded" | "cancelled" | "other";
+  /** The platform's own status: on WooCommerce its name (processing), on Shopify the payment and the fulfilment (paid, partially_fulfilled). */
+  platform_status: string;
+  /** ISO 4217 code of every amount: the store's own currency on Shopify, the order's on WooCommerce. */
+  currency: string;
+  /** What the buyer pays for the order as placed, in the currency's minor unit: 1999 is 19.99 EUR. It can include fees or tips that no other amount shows. */
+  total_minor: number;
+  tax_minor: number;
+  shipping_minor: number;
+  /** All discounts together. */
+  discount_minor: number;
+  /** Refunded so far. */
+  refunded_minor: number;
+  /** Whether the items' prices, the shipping and the discounts have tax in them. Always false on WooCommerce, which keeps them without tax. */
+  tax_included: boolean;
+  items: {
+    /** The product in GET /v1/products, or null when Meito's copy of the store does not have it (a deleted product, or an item typed in by hand). */
+    product_id: string | null;
+    /** The platform's own ID of the product or variant, as external_id in GET /v1/products; null when it has none. */
+    external_id: string | null;
+    sku: string | null;
+    title: string;
+    /** Units ordered, refunded ones included. */
+    quantity: number;
+    /** Price of one unit before discounts. */
+    unit_price_minor: number;
+    /** The line after its discounts. On Shopify a discount on the whole order is not in it, only in discount_minor. */
+    total_minor: number;
+  }[];
+  /** When it was placed. */
+  created_at: string;
+  updated_at: string;
+};
+
 /** Parameters of `GET /v1/feeds`. */
 export type FeedsReadParams = {
   /** The store to export: a connection ID from GET /v1/connections (Shopify, WooCommerce or PrestaShop), or a sandbox store with a test key. */
@@ -1783,7 +1923,7 @@ export type WebhooksListResponse = {
     /** Where Meito posts the events. */
     url: string;
     /** The events it receives: all of them. */
-    events: Array<"product.changed" | "stock.changed" | "change.applied" | "change.failed">;
+    events: Array<"product.changed" | "stock.changed" | "order.created" | "change.applied" | "change.failed">;
     /** ISO 8601, UTC. */
     created_at: string;
     /** When the address last accepted an event; null before that. */
@@ -1811,7 +1951,7 @@ export type WebhooksCreateResponse = {
   /** Where Meito posts the events. */
   url: string;
   /** The events it receives: all of them. */
-  events: Array<"product.changed" | "stock.changed" | "change.applied" | "change.failed">;
+  events: Array<"product.changed" | "stock.changed" | "order.created" | "change.applied" | "change.failed">;
   /** ISO 8601, UTC. */
   created_at: string;
   /** When the address last accepted an event; null before that. */
@@ -1934,6 +2074,14 @@ export type Operations = {
   "products.list": {
     params: ProductsListParams;
     response: ProductsListResponse;
+  };
+  "orders.list": {
+    params: OrdersListParams;
+    response: OrdersListResponse;
+  };
+  "orders.simulate": {
+    params: OrdersSimulateParams;
+    response: OrdersSimulateResponse;
   };
   "feeds.read": {
     params: FeedsReadParams;
@@ -2167,6 +2315,45 @@ export function createResources(transport: Transport) {
           method: "GET",
           path: "/v1/products",
           query: params,
+          options,
+        }),
+    },
+    orders: {
+      /**
+       * List orders (`GET /v1/orders`).
+       *
+       * Orders of your Shopify and WooCommerce stores in one shape: items, totals, status and dates, each item with its product in GET /v1/products. They never carry the buyer's name, email, address or phone: Meito does not ask the store for them. Meito reads the orders from the stores while you wait and keeps no copy, so what you get is current. Newest first across stores, at most 20 stores at once: with more, pass store_id or client_ref. Shopify stores have to let Meito read their orders, which Meito's Shopify app does not ask for yet: until then they are in stores_left_out as permission_missing. Shopify gives apps the last 60 days of orders. PrestaShop, eBay and the other platforms come later; their stores are named in stores_left_out. New orders also arrive as the webhook event order.created. A test key reads made-up orders.
+       *
+       * Fails with a `MeitoError` whose `status` is:
+       * - 400: The request is invalid. See invalid_fields.
+       * - 401: The API key is missing or invalid.
+       * - 404: store_id names no store this key can reach.
+       */
+      list: (params?: OrdersListParams, options?: RequestOptions): Promise<OrdersListResponse> =>
+        transport.request({
+          method: "GET",
+          path: "/v1/orders",
+          query: params,
+          options,
+        }),
+      /**
+       * Place a test order (`POST /v1/orders/simulate`).
+       *
+       * Sells a product in a sandbox store, as a buyer would: the order appears in GET /v1/orders, the stock goes down, and order.created and stock.changed go to your test webhook address. Test keys only; it never touches a real store.
+       *
+       * Fails with a `MeitoError` whose `status` is:
+       * - 400: The request is invalid. See invalid_fields.
+       * - 401: The API key is missing or invalid.
+       * - 403: The key is a live key.
+       * - 404: store_id names no sandbox store.
+       * - 409: A request with this Idempotency-Key is still running. Retry shortly.
+       * - 422: This Idempotency-Key was already used with a different request.
+       */
+      simulate: (params: OrdersSimulateParams, options?: RequestOptions): Promise<OrdersSimulateResponse> =>
+        transport.request({
+          method: "POST",
+          path: "/v1/orders/simulate",
+          body: params,
           options,
         }),
     },
@@ -2557,7 +2744,7 @@ export function createResources(transport: Transport) {
       /**
        * Set your webhook address (`POST /v1/webhooks`).
        *
-       * Meito posts an event to this address when a product or its stock changes in a store, and when a change you asked for is applied or fails. A workspace has one address for live keys and one for test keys; delete the current one to use another. The answer holds the signing secret, shown only once. Shopify and WooCommerce tell Meito of a change, usually within a minute or two; other stores' changes arrive when Meito next reads them.
+       * Meito posts an event to this address when a product or its stock changes in a store, when a WooCommerce store gets an order (a Shopify store too, once it lets Meito read its orders), and when a change you asked for is applied or fails. A workspace has one address for live keys and one for test keys; delete the current one to use another. The answer holds the signing secret, shown only once. Shopify and WooCommerce tell Meito of a change, usually within a minute or two; other stores' changes arrive when Meito next reads them.
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 400: The request is invalid. See invalid_fields.
