@@ -252,7 +252,7 @@ export type FeedsReadResponse = {
   csv: string;
   /** Products in csv, not counting the header. */
   rows: number;
-  /** Products of this page left out of csv, and why. */
+  /** Products of this page left out of csv because the channel would refuse them, and why. */
   skipped: {
     /** The product's id, as in GET /v1/products. */
     product_id: string;
@@ -260,6 +260,8 @@ export type FeedsReadResponse = {
     /** What the channel requires and the store does not give: link when shoppers cannot see the product (a draft, a disabled product, one not on the Shopify Online Store) or its address is longer than the channel takes, image_link when it has no image, price when it is zero. */
     missing: Array<"link" | "image_link" | "price">;
   }[];
+  /** Products of this page that the feed's own rules leave out (GET /v1/feeds/rules). */
+  left_out_by_rules: number;
   /** When Meito last finished reading the store, which is what the feed shows; null for a sandbox store or before the first import. */
   last_imported_at: string | null;
   /** Things to check before uploading the file, such as how the platform's prices relate to the product page. Empty when there are none. */
@@ -298,7 +300,7 @@ export type FeedsCreateResponse = {
   built_at: string | null;
   /** Products in the file; null before the first. */
   products_in: number | null;
-  /** Products of the store left out of the file; GET /v1/feeds/check says why. */
+  /** Products of the store left out of the file, by the channel's needs or by the feed's rules; GET /v1/feeds/check says why. */
   products_out: number | null;
   /** When the address was last opened, by the channel or anyone. */
   last_fetched_at: string | null;
@@ -330,6 +332,8 @@ export type FeedsCheckResponse = {
   checked: number;
   /** Of those, how many the feed includes; the rest are left out. */
   included: number;
+  /** Of those, how many the feed's own rules leave out (GET /v1/feeds/rules); they are not checked further. */
+  left_out_by_rules: number;
   /** The products of this page with a problem, each with every problem found; a product that is fine is not listed. */
   data: {
     /** The product's id, as in GET /v1/products. */
@@ -390,7 +394,7 @@ export type FeedsListResponse = {
     built_at: string | null;
     /** Products in the file; null before the first. */
     products_in: number | null;
-    /** Products of the store left out of the file; GET /v1/feeds/check says why. */
+    /** Products of the store left out of the file, by the channel's needs or by the feed's rules; GET /v1/feeds/check says why. */
     products_out: number | null;
     /** When the address was last opened, by the channel or anyone. */
     last_fetched_at: string | null;
@@ -412,6 +416,424 @@ export type FeedsDeleteParams = {
 export type FeedsDeleteResponse = {
   id: string;
   deleted: true;
+};
+
+/** Parameters of `GET /v1/feeds/rules`. */
+export type RulesReadParams = {
+  /** The store, as for GET /v1/feeds. */
+  store_id: string;
+  /** meta (Facebook and Instagram catalogs), tiktok (TikTok Ads catalogs, not TikTok Shop) or pinterest (Pinterest catalogs). */
+  channel: "meta" | "tiktok" | "pinterest";
+};
+
+/** Response of `GET /v1/feeds/rules`. */
+export type RulesReadResponse = {
+  /** test calls the sandbox; live calls your connected stores. */
+  mode: "test" | "live";
+  store_id: string;
+  /** Whose client the store belongs to: the client_ref of the connect link that connected it (POST /v1/connect-links), or null for the workspace's own stores. */
+  client_ref: string | null;
+  /** meta (Facebook and Instagram catalogs), tiktok (TikTok Ads catalogs, not TikTok Shop) or pinterest (Pinterest catalogs). */
+  channel: "meta" | "tiktok" | "pinterest";
+  rules: {
+    /** What the rule is for, in a person's words. */
+    name?: string;
+    /** The products the rule is for: those that meet every condition. For 'either or', write two rules. Left out or empty, a set rule is for every product; a leave_out rule needs at least one. */
+    when?: {
+      /** The store's own value to look at, never one a rule rewrote. price_minor is in the currency's minor unit (1000 is 10.00 EUR); availability is 'in stock' or 'out of stock'; product_type is the merchant's own category. */
+      field: "title" | "description" | "brand" | "product_type" | "sku" | "barcode" | "availability" | "price_minor" | "stock";
+      /** For text, without regard to upper or lower case: equals, not_equals, contains, not_contains, starts_with, not_starts_with, is_empty, is_not_empty. For price_minor and stock: equals, not_equals, less_than, at_most, greater_than, at_least. */
+      op: "equals" | "not_equals" | "contains" | "not_contains" | "starts_with" | "not_starts_with" | "is_empty" | "is_not_empty" | "less_than" | "at_most" | "greater_than" | "at_least";
+      /** What to compare with: a whole number for price_minor and stock, text for the rest; left out for is_empty and is_not_empty. Text may name another of the product's fields, such as {brand}; when that field is empty the condition does not hold. */
+      value?: string | number;
+    }[];
+    /** Leaves these products out of the feed. */
+    leave_out?: true;
+    /** Rewrites these fields of the feed. A value is text with placeholders for the store's own values: {title}, {description}, {brand}, {product_type}, {sku} and {barcode}, as in '{brand} {title}'. A product for which a placeholder is empty keeps that field as it was. When several rules set one field, the last one that fits the product wins. */
+    set?: {
+      title?: string;
+      description?: string;
+      brand?: string;
+      product_type?: string;
+    };
+  }[];
+  /** Products edited by hand, which win over the rules. */
+  products: {
+    /** The product's id, as in GET /v1/products. */
+    product_id: string;
+    /** true leaves the product out; false keeps it in although a rule leaves it out. The channel's own needs (a public page, an image, a price) still apply. */
+    leave_out?: boolean;
+    /** The product's own values in this feed, used exactly as written (no placeholders). They win over every rule; fields left out follow the rules. */
+    set?: {
+      title?: string;
+      description?: string;
+      /** In the currency's minor unit: 1999 is 19.99 EUR. Channels compare the price with the product page and may refuse one that differs. */
+      price_minor?: number;
+      /** A public https address of another main image. */
+      image_link?: string;
+      brand?: string;
+      product_type?: string;
+      gtin?: string;
+    };
+  }[];
+  /** Since when the feed follows these; null when it has none. */
+  applied_at: string | null;
+  /** The last 20 applied changes of these rules, newest first, with what each did when it was previewed. Undo takes the newest one's id. */
+  history: {
+    id: string;
+    /** The change this one reverses; null for an ordinary one. */
+    undoes: string | null;
+    applied_at: string;
+    rewritten: number;
+    left_out: number;
+    added: number;
+  }[];
+  /** A next step, when there is one. */
+  agent_hint?: string;
+};
+
+/** Parameters of `POST /v1/feeds/rules`. */
+export type RulesPreviewParams = {
+  /** The store, as for GET /v1/feeds. */
+  store_id: string;
+  /** meta (Facebook and Instagram catalogs), tiktok (TikTok Ads catalogs, not TikTok Shop) or pinterest (Pinterest catalogs). */
+  channel: "meta" | "tiktok" | "pinterest";
+  /** The feed's whole list of rules, at most 50, replacing the ones it has: read them first with GET /v1/feeds/rules to add to them. An empty list removes them all; left out, they stay. */
+  rules?: {
+    /** What the rule is for, in a person's words. */
+    name?: string;
+    /** The products the rule is for: those that meet every condition. For 'either or', write two rules. Left out or empty, a set rule is for every product; a leave_out rule needs at least one. */
+    when?: {
+      /** The store's own value to look at, never one a rule rewrote. price_minor is in the currency's minor unit (1000 is 10.00 EUR); availability is 'in stock' or 'out of stock'; product_type is the merchant's own category. */
+      field: "title" | "description" | "brand" | "product_type" | "sku" | "barcode" | "availability" | "price_minor" | "stock";
+      /** For text, without regard to upper or lower case: equals, not_equals, contains, not_contains, starts_with, not_starts_with, is_empty, is_not_empty. For price_minor and stock: equals, not_equals, less_than, at_most, greater_than, at_least. */
+      op: "equals" | "not_equals" | "contains" | "not_contains" | "starts_with" | "not_starts_with" | "is_empty" | "is_not_empty" | "less_than" | "at_most" | "greater_than" | "at_least";
+      /** What to compare with: a whole number for price_minor and stock, text for the rest; left out for is_empty and is_not_empty. Text may name another of the product's fields, such as {brand}; when that field is empty the condition does not hold. */
+      value?: string | number;
+    }[];
+    /** Leaves these products out of the feed. */
+    leave_out?: true;
+    /** Rewrites these fields of the feed. A value is text with placeholders for the store's own values: {title}, {description}, {brand}, {product_type}, {sku} and {barcode}, as in '{brand} {title}'. A product for which a placeholder is empty keeps that field as it was. When several rules set one field, the last one that fits the product wins. */
+    set?: {
+      title?: string;
+      description?: string;
+      brand?: string;
+      product_type?: string;
+    };
+  }[];
+  /** Products to edit by hand, each replacing the edit that product had. An entry with only product_id removes its edit. Products not named keep theirs. At most 200 at a time and 1000 in a feed. */
+  products?: {
+    /** The product's id, as in GET /v1/products. */
+    product_id: string;
+    /** true leaves the product out; false keeps it in although a rule leaves it out. The channel's own needs (a public page, an image, a price) still apply. */
+    leave_out?: boolean;
+    /** The product's own values in this feed, used exactly as written (no placeholders). They win over every rule; fields left out follow the rules. */
+    set?: {
+      title?: string;
+      description?: string;
+      /** In the currency's minor unit: 1999 is 19.99 EUR. Channels compare the price with the product page and may refuse one that differs. */
+      price_minor?: number;
+      /** A public https address of another main image. */
+      image_link?: string;
+      brand?: string;
+      product_type?: string;
+      gtin?: string;
+    };
+  }[];
+};
+
+/** Response of `POST /v1/feeds/rules`. */
+export type RulesPreviewResponse = {
+  id: string;
+  /** test calls the sandbox; live calls your connected stores. */
+  mode: "test" | "live";
+  store_id: string;
+  /** Whose client the store belongs to: the client_ref of the connect link that connected it (POST /v1/connect-links), or null for the workspace's own stores. */
+  client_ref: string | null;
+  /** meta (Facebook and Instagram catalogs), tiktok (TikTok Ads catalogs, not TikTok Shop) or pinterest (Pinterest catalogs). */
+  channel: "meta" | "tiktok" | "pinterest";
+  /** previewed: nothing changed yet. applied: the feed followed it from applied_at, until a later one. expired: the preview is over an hour old and can no longer be applied. */
+  status: "previewed" | "applied" | "expired";
+  /** The change this one reverses; null for an ordinary one. */
+  undoes: string | null;
+  rules: {
+    /** What the rule is for, in a person's words. */
+    name?: string;
+    /** The products the rule is for: those that meet every condition. For 'either or', write two rules. Left out or empty, a set rule is for every product; a leave_out rule needs at least one. */
+    when?: {
+      /** The store's own value to look at, never one a rule rewrote. price_minor is in the currency's minor unit (1000 is 10.00 EUR); availability is 'in stock' or 'out of stock'; product_type is the merchant's own category. */
+      field: "title" | "description" | "brand" | "product_type" | "sku" | "barcode" | "availability" | "price_minor" | "stock";
+      /** For text, without regard to upper or lower case: equals, not_equals, contains, not_contains, starts_with, not_starts_with, is_empty, is_not_empty. For price_minor and stock: equals, not_equals, less_than, at_most, greater_than, at_least. */
+      op: "equals" | "not_equals" | "contains" | "not_contains" | "starts_with" | "not_starts_with" | "is_empty" | "is_not_empty" | "less_than" | "at_most" | "greater_than" | "at_least";
+      /** What to compare with: a whole number for price_minor and stock, text for the rest; left out for is_empty and is_not_empty. Text may name another of the product's fields, such as {brand}; when that field is empty the condition does not hold. */
+      value?: string | number;
+    }[];
+    /** Leaves these products out of the feed. */
+    leave_out?: true;
+    /** Rewrites these fields of the feed. A value is text with placeholders for the store's own values: {title}, {description}, {brand}, {product_type}, {sku} and {barcode}, as in '{brand} {title}'. A product for which a placeholder is empty keeps that field as it was. When several rules set one field, the last one that fits the product wins. */
+    set?: {
+      title?: string;
+      description?: string;
+      brand?: string;
+      product_type?: string;
+    };
+  }[];
+  /** Products edited by hand, which win over the rules. */
+  products: {
+    /** The product's id, as in GET /v1/products. */
+    product_id: string;
+    /** true leaves the product out; false keeps it in although a rule leaves it out. The channel's own needs (a public page, an image, a price) still apply. */
+    leave_out?: boolean;
+    /** The product's own values in this feed, used exactly as written (no placeholders). They win over every rule; fields left out follow the rules. */
+    set?: {
+      title?: string;
+      description?: string;
+      /** In the currency's minor unit: 1999 is 19.99 EUR. Channels compare the price with the product page and may refuse one that differs. */
+      price_minor?: number;
+      /** A public https address of another main image. */
+      image_link?: string;
+      brand?: string;
+      product_type?: string;
+      gtin?: string;
+    };
+  }[];
+  preview: {
+    /** Products of the store the preview ran on. */
+    products_checked: number;
+    /** Whether that was the whole store. It is not while Meito still reads a new store, or when a very large one is cut short: the numbers are of the products checked. */
+    complete: boolean;
+    in_feed_before: number;
+    in_feed_after: number;
+    /** Products in the feed before and after, with another value. */
+    rewritten: number;
+    /** Products in the feed now that would no longer be. */
+    left_out: number;
+    /** Products not in the feed now that would be. */
+    added: number;
+    /** For each rule, in order, how many products it is for. */
+    rule_matches: number[];
+    /** Up to 10 of the products that change, of every effect there is. */
+    examples: {
+      product_id: string;
+      /** The title in the store. */
+      title: string;
+      effect: "rewritten" | "left_out" | "added";
+      /** What changes, as the feed has it; long values are cut. Empty when the product is left out or added. */
+      fields: {
+        /** The feed's field, such as title or price. */
+        field: string;
+        before: string;
+        after: string;
+      }[];
+    }[];
+    /** What to look at before applying, such as titles that become too long for the channel or a rule that fits no product. */
+    warnings: string[];
+  };
+  expires_at: string;
+  applied_at: string | null;
+  created_at: string;
+  /** A next step, when there is one. */
+  agent_hint?: string;
+};
+
+/** Parameters of `POST /v1/feeds/rules/apply`. */
+export type RulesApplyParams = {
+  /** The change's id, from POST /v1/feeds/rules or its history. */
+  id: string;
+};
+
+/** Response of `POST /v1/feeds/rules/apply`. */
+export type RulesApplyResponse = {
+  id: string;
+  /** test calls the sandbox; live calls your connected stores. */
+  mode: "test" | "live";
+  store_id: string;
+  /** Whose client the store belongs to: the client_ref of the connect link that connected it (POST /v1/connect-links), or null for the workspace's own stores. */
+  client_ref: string | null;
+  /** meta (Facebook and Instagram catalogs), tiktok (TikTok Ads catalogs, not TikTok Shop) or pinterest (Pinterest catalogs). */
+  channel: "meta" | "tiktok" | "pinterest";
+  /** previewed: nothing changed yet. applied: the feed followed it from applied_at, until a later one. expired: the preview is over an hour old and can no longer be applied. */
+  status: "previewed" | "applied" | "expired";
+  /** The change this one reverses; null for an ordinary one. */
+  undoes: string | null;
+  rules: {
+    /** What the rule is for, in a person's words. */
+    name?: string;
+    /** The products the rule is for: those that meet every condition. For 'either or', write two rules. Left out or empty, a set rule is for every product; a leave_out rule needs at least one. */
+    when?: {
+      /** The store's own value to look at, never one a rule rewrote. price_minor is in the currency's minor unit (1000 is 10.00 EUR); availability is 'in stock' or 'out of stock'; product_type is the merchant's own category. */
+      field: "title" | "description" | "brand" | "product_type" | "sku" | "barcode" | "availability" | "price_minor" | "stock";
+      /** For text, without regard to upper or lower case: equals, not_equals, contains, not_contains, starts_with, not_starts_with, is_empty, is_not_empty. For price_minor and stock: equals, not_equals, less_than, at_most, greater_than, at_least. */
+      op: "equals" | "not_equals" | "contains" | "not_contains" | "starts_with" | "not_starts_with" | "is_empty" | "is_not_empty" | "less_than" | "at_most" | "greater_than" | "at_least";
+      /** What to compare with: a whole number for price_minor and stock, text for the rest; left out for is_empty and is_not_empty. Text may name another of the product's fields, such as {brand}; when that field is empty the condition does not hold. */
+      value?: string | number;
+    }[];
+    /** Leaves these products out of the feed. */
+    leave_out?: true;
+    /** Rewrites these fields of the feed. A value is text with placeholders for the store's own values: {title}, {description}, {brand}, {product_type}, {sku} and {barcode}, as in '{brand} {title}'. A product for which a placeholder is empty keeps that field as it was. When several rules set one field, the last one that fits the product wins. */
+    set?: {
+      title?: string;
+      description?: string;
+      brand?: string;
+      product_type?: string;
+    };
+  }[];
+  /** Products edited by hand, which win over the rules. */
+  products: {
+    /** The product's id, as in GET /v1/products. */
+    product_id: string;
+    /** true leaves the product out; false keeps it in although a rule leaves it out. The channel's own needs (a public page, an image, a price) still apply. */
+    leave_out?: boolean;
+    /** The product's own values in this feed, used exactly as written (no placeholders). They win over every rule; fields left out follow the rules. */
+    set?: {
+      title?: string;
+      description?: string;
+      /** In the currency's minor unit: 1999 is 19.99 EUR. Channels compare the price with the product page and may refuse one that differs. */
+      price_minor?: number;
+      /** A public https address of another main image. */
+      image_link?: string;
+      brand?: string;
+      product_type?: string;
+      gtin?: string;
+    };
+  }[];
+  preview: {
+    /** Products of the store the preview ran on. */
+    products_checked: number;
+    /** Whether that was the whole store. It is not while Meito still reads a new store, or when a very large one is cut short: the numbers are of the products checked. */
+    complete: boolean;
+    in_feed_before: number;
+    in_feed_after: number;
+    /** Products in the feed before and after, with another value. */
+    rewritten: number;
+    /** Products in the feed now that would no longer be. */
+    left_out: number;
+    /** Products not in the feed now that would be. */
+    added: number;
+    /** For each rule, in order, how many products it is for. */
+    rule_matches: number[];
+    /** Up to 10 of the products that change, of every effect there is. */
+    examples: {
+      product_id: string;
+      /** The title in the store. */
+      title: string;
+      effect: "rewritten" | "left_out" | "added";
+      /** What changes, as the feed has it; long values are cut. Empty when the product is left out or added. */
+      fields: {
+        /** The feed's field, such as title or price. */
+        field: string;
+        before: string;
+        after: string;
+      }[];
+    }[];
+    /** What to look at before applying, such as titles that become too long for the channel or a rule that fits no product. */
+    warnings: string[];
+  };
+  expires_at: string;
+  applied_at: string | null;
+  created_at: string;
+  /** A next step, when there is one. */
+  agent_hint?: string;
+};
+
+/** Parameters of `POST /v1/feeds/rules/undo`. */
+export type RulesUndoParams = {
+  /** The change's id, from POST /v1/feeds/rules or its history. */
+  id: string;
+};
+
+/** Response of `POST /v1/feeds/rules/undo`. */
+export type RulesUndoResponse = {
+  id: string;
+  /** test calls the sandbox; live calls your connected stores. */
+  mode: "test" | "live";
+  store_id: string;
+  /** Whose client the store belongs to: the client_ref of the connect link that connected it (POST /v1/connect-links), or null for the workspace's own stores. */
+  client_ref: string | null;
+  /** meta (Facebook and Instagram catalogs), tiktok (TikTok Ads catalogs, not TikTok Shop) or pinterest (Pinterest catalogs). */
+  channel: "meta" | "tiktok" | "pinterest";
+  /** previewed: nothing changed yet. applied: the feed followed it from applied_at, until a later one. expired: the preview is over an hour old and can no longer be applied. */
+  status: "previewed" | "applied" | "expired";
+  /** The change this one reverses; null for an ordinary one. */
+  undoes: string | null;
+  rules: {
+    /** What the rule is for, in a person's words. */
+    name?: string;
+    /** The products the rule is for: those that meet every condition. For 'either or', write two rules. Left out or empty, a set rule is for every product; a leave_out rule needs at least one. */
+    when?: {
+      /** The store's own value to look at, never one a rule rewrote. price_minor is in the currency's minor unit (1000 is 10.00 EUR); availability is 'in stock' or 'out of stock'; product_type is the merchant's own category. */
+      field: "title" | "description" | "brand" | "product_type" | "sku" | "barcode" | "availability" | "price_minor" | "stock";
+      /** For text, without regard to upper or lower case: equals, not_equals, contains, not_contains, starts_with, not_starts_with, is_empty, is_not_empty. For price_minor and stock: equals, not_equals, less_than, at_most, greater_than, at_least. */
+      op: "equals" | "not_equals" | "contains" | "not_contains" | "starts_with" | "not_starts_with" | "is_empty" | "is_not_empty" | "less_than" | "at_most" | "greater_than" | "at_least";
+      /** What to compare with: a whole number for price_minor and stock, text for the rest; left out for is_empty and is_not_empty. Text may name another of the product's fields, such as {brand}; when that field is empty the condition does not hold. */
+      value?: string | number;
+    }[];
+    /** Leaves these products out of the feed. */
+    leave_out?: true;
+    /** Rewrites these fields of the feed. A value is text with placeholders for the store's own values: {title}, {description}, {brand}, {product_type}, {sku} and {barcode}, as in '{brand} {title}'. A product for which a placeholder is empty keeps that field as it was. When several rules set one field, the last one that fits the product wins. */
+    set?: {
+      title?: string;
+      description?: string;
+      brand?: string;
+      product_type?: string;
+    };
+  }[];
+  /** Products edited by hand, which win over the rules. */
+  products: {
+    /** The product's id, as in GET /v1/products. */
+    product_id: string;
+    /** true leaves the product out; false keeps it in although a rule leaves it out. The channel's own needs (a public page, an image, a price) still apply. */
+    leave_out?: boolean;
+    /** The product's own values in this feed, used exactly as written (no placeholders). They win over every rule; fields left out follow the rules. */
+    set?: {
+      title?: string;
+      description?: string;
+      /** In the currency's minor unit: 1999 is 19.99 EUR. Channels compare the price with the product page and may refuse one that differs. */
+      price_minor?: number;
+      /** A public https address of another main image. */
+      image_link?: string;
+      brand?: string;
+      product_type?: string;
+      gtin?: string;
+    };
+  }[];
+  preview: {
+    /** Products of the store the preview ran on. */
+    products_checked: number;
+    /** Whether that was the whole store. It is not while Meito still reads a new store, or when a very large one is cut short: the numbers are of the products checked. */
+    complete: boolean;
+    in_feed_before: number;
+    in_feed_after: number;
+    /** Products in the feed before and after, with another value. */
+    rewritten: number;
+    /** Products in the feed now that would no longer be. */
+    left_out: number;
+    /** Products not in the feed now that would be. */
+    added: number;
+    /** For each rule, in order, how many products it is for. */
+    rule_matches: number[];
+    /** Up to 10 of the products that change, of every effect there is. */
+    examples: {
+      product_id: string;
+      /** The title in the store. */
+      title: string;
+      effect: "rewritten" | "left_out" | "added";
+      /** What changes, as the feed has it; long values are cut. Empty when the product is left out or added. */
+      fields: {
+        /** The feed's field, such as title or price. */
+        field: string;
+        before: string;
+        after: string;
+      }[];
+    }[];
+    /** What to look at before applying, such as titles that become too long for the channel or a rule that fits no product. */
+    warnings: string[];
+  };
+  expires_at: string;
+  applied_at: string | null;
+  created_at: string;
+  /** A next step, when there is one. */
+  agent_hint?: string;
 };
 
 /** Parameters of `GET /v1/matches/proposals`. */
@@ -1533,6 +1955,22 @@ export type Operations = {
     params: FeedsDeleteParams;
     response: FeedsDeleteResponse;
   };
+  "rules.read": {
+    params: RulesReadParams;
+    response: RulesReadResponse;
+  };
+  "rules.preview": {
+    params: RulesPreviewParams;
+    response: RulesPreviewResponse;
+  };
+  "rules.apply": {
+    params: RulesApplyParams;
+    response: RulesApplyResponse;
+  };
+  "rules.undo": {
+    params: RulesUndoParams;
+    response: RulesUndoResponse;
+  };
   "matches.proposals": {
     params: MatchesProposalsParams;
     response: MatchesProposalsResponse;
@@ -1736,7 +2174,7 @@ export function createResources(transport: Transport) {
       /**
        * Export a catalog feed (`GET /v1/feeds`).
        *
-       * One store's products as a catalog feed for Meta, TikTok or Pinterest, a page at a time, to upload in the channel's catalog manager. To give the channel one address it fetches by itself, create a feed link with POST /v1/feeds instead. Columns: id (sku_id for TikTok), title, description, availability (in stock or out of stock), condition (always new), price (19.99 EUR), link, image_link, brand, item_group_id (the product a variant belongs to), gtin (the barcode, when it is all digits) and product_type (the merchant's own category, levels joined with ' > '). Built from Meito's catalog copy as of the store's last import, which Meito refreshes daily: a description falls back to the title and a brand to the store's name, and a product shoppers cannot see, or without an image or a price, is left out and listed in skipped. Shopify, WooCommerce and PrestaShop stores only: eBay and Etsy listings cannot be exported (their API terms), and Google Shopping is not a channel.
+       * One store's products as a catalog feed for Meta, TikTok or Pinterest, a page at a time, to upload in the channel's catalog manager. To give the channel one address it fetches by itself, create a feed link with POST /v1/feeds instead. Columns: id (sku_id for TikTok), title, description, availability (in stock or out of stock), condition (always new), price (19.99 EUR), link, image_link, brand, item_group_id (the product a variant belongs to), gtin (the barcode, when it is all digits) and product_type (the merchant's own category, levels joined with ' > '). Built from Meito's catalog copy as of the store's last import, which Meito refreshes daily: a description falls back to the title and a brand to the store's name, and a product shoppers cannot see, or without an image or a price, is left out and listed in skipped. The feed's rules (POST /v1/feeds/rules) are followed. Shopify, WooCommerce and PrestaShop stores only: eBay and Etsy listings cannot be exported (their API terms), and Google Shopping is not a channel.
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 400: The request is invalid. See invalid_fields.
@@ -1818,6 +2256,82 @@ export function createResources(transport: Transport) {
         transport.request({
           method: "POST",
           path: "/v1/feeds/delete",
+          body: params,
+          options,
+        }),
+    },
+    rules: {
+      /**
+       * Read a feed's rules (`GET /v1/feeds/rules`).
+       *
+       * The rules and hand-edited products that one store's feed for one channel follows now, and the last changes to them.
+       *
+       * Fails with a `MeitoError` whose `status` is:
+       * - 400: The request is invalid. See invalid_fields.
+       * - 401: The API key is missing or invalid.
+       * - 404: store_id names no store this key can reach.
+       */
+      read: (params: RulesReadParams, options?: RequestOptions): Promise<RulesReadResponse> =>
+        transport.request({
+          method: "GET",
+          path: "/v1/feeds/rules",
+          query: params,
+          options,
+        }),
+      /**
+       * Preview feed rules (`POST /v1/feeds/rules`).
+       *
+       * Changes what one store's feed for one channel says, without touching the store: leave products out by a condition, rewrite the title, description, brand or product_type from a template, or set one product's values by hand. This call changes nothing yet: it runs the rules on the store's products and answers how many change, with examples before and after. Show that to the user, then apply it with POST /v1/feeds/rules/apply within an hour. Rules run the same way every time the feed is built, new products included. When the whole store was checked, a product_id that is not in it is refused (product_not_found).
+       *
+       * Fails with a `MeitoError` whose `status` is:
+       * - 400: The request is invalid. See invalid_fields.
+       * - 401: The API key is missing or invalid.
+       * - 404: store_id names no store this key can reach.
+       * - 409: A request with this Idempotency-Key is still running. Retry shortly.
+       * - 422: This Idempotency-Key was already used with a different request.
+       */
+      preview: (params: RulesPreviewParams, options?: RequestOptions): Promise<RulesPreviewResponse> =>
+        transport.request({
+          method: "POST",
+          path: "/v1/feeds/rules",
+          body: params,
+          options,
+        }),
+      /**
+       * Apply feed rules (`POST /v1/feeds/rules/apply`).
+       *
+       * Makes a previewed change the feed's rules. GET /v1/feeds and GET /v1/feeds/check follow it at once, and a feed link's file is built again now, or within half an hour for a very large store; when the rules leave no product, the link keeps its last file. The channel sees it the next time it fetches the link. The store is not written to. Refused when the feed's rules changed after the preview.
+       *
+       * Fails with a `MeitoError` whose `status` is:
+       * - 400: The request is invalid. See invalid_fields.
+       * - 401: The API key is missing or invalid.
+       * - 404: id names no change this key can reach.
+       * - 409: A request with this Idempotency-Key is still running. Retry shortly. Or: Already applied, expired, or the feed's rules changed since the preview.
+       * - 422: This Idempotency-Key was already used with a different request.
+       */
+      apply: (params: RulesApplyParams, options?: RequestOptions): Promise<RulesApplyResponse> =>
+        transport.request({
+          method: "POST",
+          path: "/v1/feeds/rules/apply",
+          body: params,
+          options,
+        }),
+      /**
+       * Undo feed rules (`POST /v1/feeds/rules/undo`).
+       *
+       * Previews going back to the rules and hand edits the feed had before an applied change; apply the answer with POST /v1/feeds/rules/apply. Only what the feed follows now can be undone: undo newer changes first.
+       *
+       * Fails with a `MeitoError` whose `status` is:
+       * - 400: The request is invalid. See invalid_fields.
+       * - 401: The API key is missing or invalid.
+       * - 404: id names no change this key can reach.
+       * - 409: A request with this Idempotency-Key is still running. Retry shortly. Or: Not applied, or the feed's rules changed after it.
+       * - 422: This Idempotency-Key was already used with a different request.
+       */
+      undo: (params: RulesUndoParams, options?: RequestOptions): Promise<RulesUndoResponse> =>
+        transport.request({
+          method: "POST",
+          path: "/v1/feeds/rules/undo",
           body: params,
           options,
         }),
