@@ -2173,6 +2173,57 @@ export type JobsReadResponse = {
   agent_hint?: string;
 };
 
+/** Parameters of `GET /v1/billing`. */
+export type BillingReadParams = {
+  /** This UTC month (the default) or the one before. */
+  period?: "current" | "previous";
+};
+
+/** Response of `GET /v1/billing`. */
+export type BillingReadResponse = {
+  /** test calls the sandbox; live calls your connected stores. */
+  mode: "test" | "live";
+  /** not_started: Meito charges nobody yet. free: up to 2 charged stores and no card. active: a card is on file. payment_failed: the last bill could not be paid. card_needed: more than 2 charged stores and no card. paused: that lasted over 7 days, so live calls answer 402 until it is solved; this one still works. */
+  status: "not_started" | "free" | "active" | "payment_failed" | "card_needed" | "paused";
+  /** When live calls stop working unless the problem is solved; null when nothing is wrong or the workspace is already paused. */
+  pauses_at: string | null;
+  currency: "USD";
+  period: {
+    /** A UTC day, YYYY-MM-DD. */
+    from: string;
+    /** The period's last UTC day, YYYY-MM-DD. */
+    to: string;
+  };
+  stores: {
+    /** Connected stores that count towards the bill. */
+    charged: number;
+    /** Connected Shopify stores: they cost nothing for now. */
+    not_charged: number;
+  };
+  item_writes: {
+    /** Items of live changes applied this UTC month on charged stores, whichever period is read. */
+    used: number;
+    /** 500 without a card; null with one, or while billing has not started. */
+    limit: number | null;
+  };
+  /** What the period cost so far, in US cents before tax: the average number of stores a day, through the price steps. The invoice is what counts. */
+  cost_minor: number;
+  /** What the whole month will cost if today's stores stay connected; null for a past month or while nothing is charged. */
+  expected_minor: number | null;
+  clients: {
+    /** Whose client the stores belong to, as in GET /v1/stores; null for the workspace's own stores. */
+    client_ref: string | null;
+    /** This client's charged stores connected now. */
+    stores: number;
+    /** Days its stores were connected in the period, added up. */
+    store_days: number;
+    /** This client's share of cost_minor. Every store-day costs the same, whichever price step it fell in, so the shares add up to the total. */
+    cost_minor: number;
+  }[];
+  /** The billing page, where someone signed in adds a card, sees invoices or cancels. Give it to the user; never ask them for card details. */
+  url: string;
+};
+
 /** Response of `GET /v1/webhooks`. */
 export type WebhooksListResponse = {
   /** test calls the sandbox; live calls your connected stores. */
@@ -2440,6 +2491,10 @@ export type Operations = {
   "jobs.read": {
     params: JobsReadParams;
     response: JobsReadResponse;
+  };
+  "billing.read": {
+    params: BillingReadParams;
+    response: BillingReadResponse;
   };
   "webhooks.list": {
     params: undefined;
@@ -3050,6 +3105,24 @@ export function createResources(transport: Transport) {
         transport.request({
           method: "GET",
           path: "/v1/jobs",
+          query: params,
+          options,
+        }),
+    },
+    billing: {
+      /**
+       * Read the bill (`GET /v1/billing`).
+       *
+       * What a month costs and which client each part belongs to, so an agency can pass it on. Stores are counted once a day while they are connected, and the month is charged when it ends. Shopify stores cost nothing for now. A test key answers with a made-up bill for the sandbox's stores.
+       *
+       * Fails with a `MeitoError` whose `status` is:
+       * - 400: The request is invalid. See invalid_fields.
+       * - 401: The API key is missing or invalid.
+       */
+      read: (params?: BillingReadParams, options?: RequestOptions): Promise<BillingReadResponse> =>
+        transport.request({
+          method: "GET",
+          path: "/v1/billing",
           query: params,
           options,
         }),
