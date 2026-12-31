@@ -1192,6 +1192,120 @@ export type MatchesUnlinkResponse = {
   ended_match_ids: string[];
 };
 
+/** Parameters of `GET /v1/stock-syncs`. */
+export type SyncsListParams = {
+  /** Only this match's sync. */
+  match_id?: string;
+  /** Only these. */
+  status?: "on" | "stopped";
+  /** next_cursor from the previous page. */
+  cursor?: string;
+  /** Syncs per page, 1 to 100; 50 by default. */
+  limit?: number;
+};
+
+/** Response of `GET /v1/stock-syncs`. */
+export type SyncsListResponse = {
+  /** test calls the sandbox; live calls your connected stores. */
+  mode: "test" | "live";
+  data: {
+    match_id: string;
+    /** on: the stores follow each other. stopped: Meito writes nothing for this match until it is started again. */
+    status: "on" | "stopped";
+    /** The stock the stores last agreed on, as Meito worked it out. */
+    stock: number;
+    /** The stores it keeps in step. */
+    stores: {
+      store_id: string;
+      product_id: string;
+      /** What the store held at the last round. */
+      stock: number;
+    }[];
+    /** Why it stopped. While it is on: what the last round failed with; Meito tries again, and stops after an hour. Null when all is well. */
+    problem: {
+      code: "switched_off" | "match_changed" | "stocks_differ" | "stores_disagree" | "oversold" | "listing_gone" | "listing_ended" | "stock_not_tracked" | "platform_not_supported" | "store_needs_reconnect" | "store_unreachable" | "store_refused" | "write_unconfirmed" | "echo" | "undone";
+      message: string;
+      /** The store it is about; null when it is about the match. */
+      store_id: string | null;
+      at: string;
+    } | null;
+    started_at: string;
+    /** When Meito last found or brought every store to one stock. */
+    last_synced_at: string | null;
+  }[];
+  /** Pass as cursor for the next page; null on the last page. */
+  next_cursor: string | null;
+  agent_hint?: string;
+};
+
+/** Parameters of `POST /v1/stock-syncs`. */
+export type SyncsStartParams = {
+  /** The matches whose stores follow each other from now on. */
+  match_ids: string[];
+};
+
+/** Response of `POST /v1/stock-syncs`. */
+export type SyncsStartResponse = {
+  /** test calls the sandbox; live calls your connected stores. */
+  mode: "test" | "live";
+  /** The matches now in sync. */
+  data: {
+    match_id: string;
+    /** on: the stores follow each other. stopped: Meito writes nothing for this match until it is started again. */
+    status: "on" | "stopped";
+    /** The stock the stores last agreed on, as Meito worked it out. */
+    stock: number;
+    /** The stores it keeps in step. */
+    stores: {
+      store_id: string;
+      product_id: string;
+      /** What the store held at the last round. */
+      stock: number;
+    }[];
+    /** Why it stopped. While it is on: what the last round failed with; Meito tries again, and stops after an hour. Null when all is well. */
+    problem: {
+      code: "switched_off" | "match_changed" | "stocks_differ" | "stores_disagree" | "oversold" | "listing_gone" | "listing_ended" | "stock_not_tracked" | "platform_not_supported" | "store_needs_reconnect" | "store_unreachable" | "store_refused" | "write_unconfirmed" | "echo" | "undone";
+      message: string;
+      /** The store it is about; null when it is about the match. */
+      store_id: string | null;
+      at: string;
+    } | null;
+    started_at: string;
+    /** When Meito last found or brought every store to one stock. */
+    last_synced_at: string | null;
+  }[];
+  /** The matches that did not start, each with why. */
+  refused: {
+    match_id: string;
+    code: "match_not_found" | "switched_off" | "match_changed" | "stocks_differ" | "stores_disagree" | "oversold" | "listing_gone" | "listing_ended" | "stock_not_tracked" | "platform_not_supported" | "store_needs_reconnect" | "store_unreachable" | "store_refused" | "write_unconfirmed" | "echo" | "undone";
+    message: string;
+    store_id: string | null;
+    /** What each store holds now, when Meito could read them all. */
+    stores: {
+      store_id: string;
+      product_id: string;
+      stock: number;
+    }[];
+  }[];
+  agent_hint?: string;
+};
+
+/** Parameters of `POST /v1/stock-syncs/stop`. */
+export type SyncsStopParams = {
+  /** The matches to stop. */
+  match_ids?: string[];
+  /** Stop every sync of this workspace and mode. */
+  stop_all?: true;
+};
+
+/** Response of `POST /v1/stock-syncs/stop`. */
+export type SyncsStopResponse = {
+  /** test calls the sandbox; live calls your connected stores. */
+  mode: "test" | "live";
+  /** How many syncs this call stopped. */
+  stopped: number;
+};
+
 /** Parameters of `GET /v1/stores/settings`. */
 export type StoresSettingsParams = {
   /** The store: an id from GET /v1/stores. */
@@ -1412,6 +1526,8 @@ export type ChangesPreviewResponse = {
   undoes: string | null;
   /** The applied undo that reversed this change. */
   undone_by: string | null;
+  /** What asked for it: an API key, an AI app over MCP, a person on the dashboard, or stock sync by itself. */
+  requested_via: "api" | "mcp" | "dashboard" | "sync";
   /** previewed until applied; expired once the preview is too old to apply; stale when the store changed before it was applied; applied, partially_applied or failed once applied. */
   status: "previewed" | "expired" | "applying" | "applied" | "partially_applied" | "failed" | "stale";
   /** A price drops by more than 30%: apply only with confirm_large_price_drops true, after the user agrees. */
@@ -1538,6 +1654,8 @@ export type ChangesListResponse = {
     undoes: string | null;
     /** The applied undo that reversed this change. */
     undone_by: string | null;
+    /** What asked for it: an API key, an AI app over MCP, a person on the dashboard, or stock sync by itself. */
+    requested_via: "api" | "mcp" | "dashboard" | "sync";
     /** previewed until applied; expired once the preview is too old to apply; stale when the store changed before it was applied; applied, partially_applied or failed once applied. */
     status: "previewed" | "expired" | "applying" | "applied" | "partially_applied" | "failed" | "stale";
     /** A price drops by more than 30%: apply only with confirm_large_price_drops true, after the user agrees. */
@@ -1659,6 +1777,8 @@ export type ChangesApplyResponse = {
   undoes: string | null;
   /** The applied undo that reversed this change. */
   undone_by: string | null;
+  /** What asked for it: an API key, an AI app over MCP, a person on the dashboard, or stock sync by itself. */
+  requested_via: "api" | "mcp" | "dashboard" | "sync";
   /** previewed until applied; expired once the preview is too old to apply; stale when the store changed before it was applied; applied, partially_applied or failed once applied. */
   status: "previewed" | "expired" | "applying" | "applied" | "partially_applied" | "failed" | "stale";
   /** A price drops by more than 30%: apply only with confirm_large_price_drops true, after the user agrees. */
@@ -1775,6 +1895,8 @@ export type ChangesUndoResponse = {
   undoes: string | null;
   /** The applied undo that reversed this change. */
   undone_by: string | null;
+  /** What asked for it: an API key, an AI app over MCP, a person on the dashboard, or stock sync by itself. */
+  requested_via: "api" | "mcp" | "dashboard" | "sync";
   /** previewed until applied; expired once the preview is too old to apply; stale when the store changed before it was applied; applied, partially_applied or failed once applied. */
   status: "previewed" | "expired" | "applying" | "applied" | "partially_applied" | "failed" | "stale";
   /** A price drops by more than 30%: apply only with confirm_large_price_drops true, after the user agrees. */
@@ -1923,7 +2045,7 @@ export type WebhooksListResponse = {
     /** Where Meito posts the events. */
     url: string;
     /** The events it receives: all of them. */
-    events: Array<"product.changed" | "stock.changed" | "order.created" | "change.applied" | "change.failed">;
+    events: Array<"product.changed" | "stock.changed" | "order.created" | "change.applied" | "change.failed" | "sync.stopped">;
     /** ISO 8601, UTC. */
     created_at: string;
     /** When the address last accepted an event; null before that. */
@@ -1951,7 +2073,7 @@ export type WebhooksCreateResponse = {
   /** Where Meito posts the events. */
   url: string;
   /** The events it receives: all of them. */
-  events: Array<"product.changed" | "stock.changed" | "order.created" | "change.applied" | "change.failed">;
+  events: Array<"product.changed" | "stock.changed" | "order.created" | "change.applied" | "change.failed" | "sync.stopped">;
   /** ISO 8601, UTC. */
   created_at: string;
   /** When the address last accepted an event; null before that. */
@@ -2134,6 +2256,18 @@ export type Operations = {
   "matches.unlink": {
     params: MatchesUnlinkParams;
     response: MatchesUnlinkResponse;
+  };
+  "syncs.list": {
+    params: SyncsListParams;
+    response: SyncsListResponse;
+  };
+  "syncs.start": {
+    params: SyncsStartParams;
+    response: SyncsStartResponse;
+  };
+  "syncs.stop": {
+    params: SyncsStopParams;
+    response: SyncsStopResponse;
   };
   "stores.settings": {
     params: StoresSettingsParams;
@@ -2595,6 +2729,60 @@ export function createResources(transport: Transport) {
           options,
         }),
     },
+    syncs: {
+      /**
+       * List stock syncs (`GET /v1/stock-syncs`).
+       *
+       * The matches whose stock Meito keeps in step, those on and those that stopped, with the reason. Each write a sync makes is an ordinary change with requested_via sync: read them with GET /v1/changes.
+       *
+       * Fails with a `MeitoError` whose `status` is:
+       * - 400: The request is invalid. See invalid_fields.
+       * - 401: The API key is missing or invalid.
+       */
+      list: (params?: SyncsListParams, options?: RequestOptions): Promise<SyncsListResponse> =>
+        transport.request({
+          method: "GET",
+          path: "/v1/stock-syncs",
+          query: params,
+          options,
+        }),
+      /**
+       * Start stock sync (`POST /v1/stock-syncs`).
+       *
+       * From now on, when the stock of a matched product changes in one store, Meito writes the same change to the others without asking, until you stop it. Get the user's agreement first. Every store must hold the same stock to start; one that differs is refused with each store's number, so set them equal with a change and start again. Sales in several stores at once are added up. Meito stops a match by itself, and says why, when it cannot tell the right number. Works on Shopify and WooCommerce stores, and on every sandbox store. It shortens the time in which two stores can sell the same last item; it cannot rule it out.
+       *
+       * Fails with a `MeitoError` whose `status` is:
+       * - 400: The request is invalid. See invalid_fields.
+       * - 401: The API key is missing or invalid.
+       * - 409: A request with this Idempotency-Key is still running. Retry shortly.
+       * - 422: This Idempotency-Key was already used with a different request.
+       */
+      start: (params: SyncsStartParams, options?: RequestOptions): Promise<SyncsStartResponse> =>
+        transport.request({
+          method: "POST",
+          path: "/v1/stock-syncs",
+          body: params,
+          options,
+        }),
+      /**
+       * Stop stock sync (`POST /v1/stock-syncs/stop`).
+       *
+       * Stop the matches you name, or all of them with stop_all true. No new write starts after this answers; one already on its way to a store may still land. The stock stays as it is in every store.
+       *
+       * Fails with a `MeitoError` whose `status` is:
+       * - 400: The request is invalid. See invalid_fields.
+       * - 401: The API key is missing or invalid.
+       * - 409: A request with this Idempotency-Key is still running. Retry shortly.
+       * - 422: This Idempotency-Key was already used with a different request.
+       */
+      stop: (params: SyncsStopParams, options?: RequestOptions): Promise<SyncsStopResponse> =>
+        transport.request({
+          method: "POST",
+          path: "/v1/stock-syncs/stop",
+          body: params,
+          options,
+        }),
+    },
     categories: {
       /**
        * Find a category (`GET /v1/categories`).
@@ -2744,7 +2932,7 @@ export function createResources(transport: Transport) {
       /**
        * Set your webhook address (`POST /v1/webhooks`).
        *
-       * Meito posts an event to this address when a product or its stock changes in a store, when a WooCommerce store gets an order (a Shopify store too, once it lets Meito read its orders), and when a change you asked for is applied or fails. A workspace has one address for live keys and one for test keys; delete the current one to use another. The answer holds the signing secret, shown only once. Shopify and WooCommerce tell Meito of a change, usually within a minute or two; other stores' changes arrive when Meito next reads them.
+       * Meito posts an event to this address when a product or its stock changes in a store, when a WooCommerce store gets an order (a Shopify store too, once it lets Meito read its orders), when a change you asked for is applied or fails, and when a stock sync stops by itself. A workspace has one address for live keys and one for test keys; delete the current one to use another. The answer holds the signing secret, shown only once. Shopify and WooCommerce tell Meito of a change, usually within a minute or two; other stores' changes arrive when Meito next reads them.
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 400: The request is invalid. See invalid_fields.
