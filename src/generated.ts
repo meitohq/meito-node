@@ -373,8 +373,8 @@ export type OrdersSimulateResponse = {
 export type FeedsReadParams = {
   /** The store to export: a connection ID from GET /v1/connections (Shopify, WooCommerce or PrestaShop), or a sandbox store with a test key. */
   store_id: string;
-  /** meta (Facebook and Instagram catalogs), tiktok (TikTok Ads catalogs, not TikTok Shop) or pinterest (Pinterest catalogs). */
-  channel: "meta" | "tiktok" | "pinterest";
+  /** meta (Facebook and Instagram catalogs), tiktok (TikTok Ads catalogs, not TikTok Shop), pinterest (Pinterest catalogs) or google (Google Merchant Center, for Google Shopping). */
+  channel: "meta" | "tiktok" | "pinterest" | "google";
   /** next_cursor from the previous page. */
   cursor?: string;
   /** Products per page, 1 to 200; 100 by default. */
@@ -386,9 +386,9 @@ export type FeedsReadResponse = {
   /** test calls the sandbox; live calls your connected stores. */
   mode: "test" | "live";
   store_id: string;
-  /** meta (Facebook and Instagram catalogs), tiktok (TikTok Ads catalogs, not TikTok Shop) or pinterest (Pinterest catalogs). */
-  channel: "meta" | "tiktok" | "pinterest";
-  /** This page as a CSV file in the channel's format: UTF-8, comma-separated, a header row, then one line per product (no value spans lines). For a store of several pages, keep the first page's header and append every later page without its first line. */
+  /** meta (Facebook and Instagram catalogs), tiktok (TikTok Ads catalogs, not TikTok Shop), pinterest (Pinterest catalogs) or google (Google Merchant Center, for Google Shopping). */
+  channel: "meta" | "tiktok" | "pinterest" | "google";
+  /** This page as a file in the channel's format: UTF-8, comma-separated (tab-separated for google, which takes no CSV), a header row, then one line per product (no value spans lines). For a store of several pages, keep the first page's header and append every later page without its first line. */
   csv: string;
   /** Products in csv, not counting the header. */
   rows: number;
@@ -416,8 +416,8 @@ export type FeedsReadResponse = {
 export type FeedsCreateParams = {
   /** The store: a connection ID from GET /v1/connections (Shopify, WooCommerce or PrestaShop), or a sandbox store with a test key. */
   store_id: string;
-  /** meta (Facebook and Instagram catalogs), tiktok (TikTok Ads catalogs, not TikTok Shop) or pinterest (Pinterest catalogs). */
-  channel: "meta" | "tiktok" | "pinterest";
+  /** meta (Facebook and Instagram catalogs), tiktok (TikTok Ads catalogs, not TikTok Shop), pinterest (Pinterest catalogs) or google (Google Merchant Center, for Google Shopping). */
+  channel: "meta" | "tiktok" | "pinterest" | "google";
 };
 
 /** Response of `POST /v1/feeds`. */
@@ -428,9 +428,9 @@ export type FeedsCreateResponse = {
   store_id: string;
   /** Whose client the store belongs to: the client_ref of the connect link that connected it (POST /v1/connect-links), or null for the workspace's own stores. */
   client_ref: string | null;
-  /** meta (Facebook and Instagram catalogs), tiktok (TikTok Ads catalogs, not TikTok Shop) or pinterest (Pinterest catalogs). */
-  channel: "meta" | "tiktok" | "pinterest";
-  /** The address to paste in the channel's catalog manager as a scheduled feed. It answers the whole store as one CSV file, without a key: anyone who has it can read the feed. */
+  /** meta (Facebook and Instagram catalogs), tiktok (TikTok Ads catalogs, not TikTok Shop), pinterest (Pinterest catalogs) or google (Google Merchant Center, for Google Shopping). */
+  channel: "meta" | "tiktok" | "pinterest" | "google";
+  /** The address to paste in the channel's catalog manager as a scheduled feed. It answers the whole store as one file, without a key: anyone who has it can read the feed. */
   url: string;
   /** waiting: the first file is not built yet, and the address answers 503. ok: the last refresh worked. failing: the last refresh did not work; the address keeps serving the last good file, if there is one, and problem says why. */
   status: "waiting" | "ok" | "failing";
@@ -453,8 +453,8 @@ export type FeedsCreateResponse = {
 export type FeedsCheckParams = {
   /** The store to check: a connection ID from GET /v1/connections (Shopify, WooCommerce or PrestaShop), or a sandbox store with a test key. */
   store_id: string;
-  /** meta (Facebook and Instagram catalogs), tiktok (TikTok Ads catalogs, not TikTok Shop) or pinterest (Pinterest catalogs). */
-  channel: "meta" | "tiktok" | "pinterest";
+  /** meta (Facebook and Instagram catalogs), tiktok (TikTok Ads catalogs, not TikTok Shop), pinterest (Pinterest catalogs) or google (Google Merchant Center, for Google Shopping). */
+  channel: "meta" | "tiktok" | "pinterest" | "google";
   /** next_cursor from the previous page. */
   cursor?: string;
   /** Products checked per page, 1 to 200; 100 by default. */
@@ -466,8 +466,8 @@ export type FeedsCheckResponse = {
   /** test calls the sandbox; live calls your connected stores. */
   mode: "test" | "live";
   store_id: string;
-  /** meta (Facebook and Instagram catalogs), tiktok (TikTok Ads catalogs, not TikTok Shop) or pinterest (Pinterest catalogs). */
-  channel: "meta" | "tiktok" | "pinterest";
+  /** meta (Facebook and Instagram catalogs), tiktok (TikTok Ads catalogs, not TikTok Shop), pinterest (Pinterest catalogs) or google (Google Merchant Center, for Google Shopping). */
+  channel: "meta" | "tiktok" | "pinterest" | "google";
   /** Products this page checked. */
   checked: number;
   /** Of those, how many the feed includes; the rest are left out. */
@@ -483,7 +483,7 @@ export type FeedsCheckResponse = {
     included: boolean;
     problems: {
       /** The feed's field that has the problem. */
-      field: "title" | "description" | "price" | "link" | "image_link" | "brand" | "item_group_id" | "gtin";
+      field: "title" | "description" | "price" | "link" | "image_link" | "brand" | "item_group_id" | "gtin" | "color" | "size" | "gender" | "age_group";
       /** missing: the store gives no value; too_long: over the channel's limit; invalid: not in the format the channel reads; unsupported: a kind of value the channel does not take. */
       code: "missing" | "too_long" | "invalid" | "unsupported";
       /** left_out: the product is not in the feed until this is fixed. limited: it is in the feed, but the channel may refuse it or show it worse. */
@@ -522,9 +522,9 @@ export type FeedsListResponse = {
     store_id: string;
     /** Whose client the store belongs to: the client_ref of the connect link that connected it (POST /v1/connect-links), or null for the workspace's own stores. */
     client_ref: string | null;
-    /** meta (Facebook and Instagram catalogs), tiktok (TikTok Ads catalogs, not TikTok Shop) or pinterest (Pinterest catalogs). */
-    channel: "meta" | "tiktok" | "pinterest";
-    /** The address to paste in the channel's catalog manager as a scheduled feed. It answers the whole store as one CSV file, without a key: anyone who has it can read the feed. */
+    /** meta (Facebook and Instagram catalogs), tiktok (TikTok Ads catalogs, not TikTok Shop), pinterest (Pinterest catalogs) or google (Google Merchant Center, for Google Shopping). */
+    channel: "meta" | "tiktok" | "pinterest" | "google";
+    /** The address to paste in the channel's catalog manager as a scheduled feed. It answers the whole store as one file, without a key: anyone who has it can read the feed. */
     url: string;
     /** waiting: the first file is not built yet, and the address answers 503. ok: the last refresh worked. failing: the last refresh did not work; the address keeps serving the last good file, if there is one, and problem says why. */
     status: "waiting" | "ok" | "failing";
@@ -562,8 +562,8 @@ export type FeedsDeleteResponse = {
 export type RulesReadParams = {
   /** The store, as for GET /v1/feeds. */
   store_id: string;
-  /** meta (Facebook and Instagram catalogs), tiktok (TikTok Ads catalogs, not TikTok Shop) or pinterest (Pinterest catalogs). */
-  channel: "meta" | "tiktok" | "pinterest";
+  /** meta (Facebook and Instagram catalogs), tiktok (TikTok Ads catalogs, not TikTok Shop), pinterest (Pinterest catalogs) or google (Google Merchant Center, for Google Shopping). */
+  channel: "meta" | "tiktok" | "pinterest" | "google";
 };
 
 /** Response of `GET /v1/feeds/rules`. */
@@ -573,8 +573,8 @@ export type RulesReadResponse = {
   store_id: string;
   /** Whose client the store belongs to: the client_ref of the connect link that connected it (POST /v1/connect-links), or null for the workspace's own stores. */
   client_ref: string | null;
-  /** meta (Facebook and Instagram catalogs), tiktok (TikTok Ads catalogs, not TikTok Shop) or pinterest (Pinterest catalogs). */
-  channel: "meta" | "tiktok" | "pinterest";
+  /** meta (Facebook and Instagram catalogs), tiktok (TikTok Ads catalogs, not TikTok Shop), pinterest (Pinterest catalogs) or google (Google Merchant Center, for Google Shopping). */
+  channel: "meta" | "tiktok" | "pinterest" | "google";
   rules: {
     /** What the rule is for, in a person's words. */
     name?: string;
@@ -595,6 +595,20 @@ export type RulesReadResponse = {
       description?: string;
       brand?: string;
       product_type?: string;
+      /** Google only: one of Google's own categories, by its number (1604) or its full path in English (Apparel & Accessories > Clothing). The list is at https://www.google.com/basepages/producttype/taxonomy-with-ids.en-US.txt. */
+      google_product_category?: string;
+      /** Google only: the manufacturer's part number, for products without a GTIN. '{sku}' fits only products the store makes itself. */
+      mpn?: string;
+      /** Google only: no for products that have no GTIN, part number or brand at all, such as handmade ones. Google warns when it knows one. */
+      identifier_exists?: "yes" | "no";
+      /** Google only. A variant's color option is used when not set. */
+      color?: string;
+      /** Google only. A variant's size option is used when not set. */
+      size?: string;
+      /** Google only: required for clothing, shoes and accessories. */
+      gender?: "male" | "female" | "unisex";
+      /** Google only: required for clothing, shoes and accessories. */
+      age_group?: "newborn" | "infant" | "toddler" | "kids" | "adult";
     };
   }[];
   /** Products edited by hand, which win over the rules. */
@@ -614,6 +628,20 @@ export type RulesReadResponse = {
       brand?: string;
       product_type?: string;
       gtin?: string;
+      /** Google only: one of Google's own categories, by its number (1604) or its full path in English (Apparel & Accessories > Clothing). The list is at https://www.google.com/basepages/producttype/taxonomy-with-ids.en-US.txt. */
+      google_product_category?: string;
+      /** Google only: the manufacturer's part number, for products without a GTIN. '{sku}' fits only products the store makes itself. */
+      mpn?: string;
+      /** Google only: no for products that have no GTIN, part number or brand at all, such as handmade ones. Google warns when it knows one. */
+      identifier_exists?: "yes" | "no";
+      /** Google only. A variant's color option is used when not set. */
+      color?: string;
+      /** Google only. A variant's size option is used when not set. */
+      size?: string;
+      /** Google only: required for clothing, shoes and accessories. */
+      gender?: "male" | "female" | "unisex";
+      /** Google only: required for clothing, shoes and accessories. */
+      age_group?: "newborn" | "infant" | "toddler" | "kids" | "adult";
     };
   }[];
   /** Since when the feed follows these; null when it has none. */
@@ -636,8 +664,8 @@ export type RulesReadResponse = {
 export type RulesPreviewParams = {
   /** The store, as for GET /v1/feeds. */
   store_id: string;
-  /** meta (Facebook and Instagram catalogs), tiktok (TikTok Ads catalogs, not TikTok Shop) or pinterest (Pinterest catalogs). */
-  channel: "meta" | "tiktok" | "pinterest";
+  /** meta (Facebook and Instagram catalogs), tiktok (TikTok Ads catalogs, not TikTok Shop), pinterest (Pinterest catalogs) or google (Google Merchant Center, for Google Shopping). */
+  channel: "meta" | "tiktok" | "pinterest" | "google";
   /** The feed's whole list of rules, at most 50, replacing the ones it has: read them first with GET /v1/feeds/rules to add to them. An empty list removes them all; left out, they stay. */
   rules?: {
     /** What the rule is for, in a person's words. */
@@ -659,6 +687,20 @@ export type RulesPreviewParams = {
       description?: string;
       brand?: string;
       product_type?: string;
+      /** Google only: one of Google's own categories, by its number (1604) or its full path in English (Apparel & Accessories > Clothing). The list is at https://www.google.com/basepages/producttype/taxonomy-with-ids.en-US.txt. */
+      google_product_category?: string;
+      /** Google only: the manufacturer's part number, for products without a GTIN. '{sku}' fits only products the store makes itself. */
+      mpn?: string;
+      /** Google only: no for products that have no GTIN, part number or brand at all, such as handmade ones. Google warns when it knows one. */
+      identifier_exists?: "yes" | "no";
+      /** Google only. A variant's color option is used when not set. */
+      color?: string;
+      /** Google only. A variant's size option is used when not set. */
+      size?: string;
+      /** Google only: required for clothing, shoes and accessories. */
+      gender?: "male" | "female" | "unisex";
+      /** Google only: required for clothing, shoes and accessories. */
+      age_group?: "newborn" | "infant" | "toddler" | "kids" | "adult";
     };
   }[];
   /** Products to edit by hand, each replacing the edit that product had. An entry with only product_id removes its edit. Products not named keep theirs. At most 200 at a time and 1000 in a feed. */
@@ -678,6 +720,20 @@ export type RulesPreviewParams = {
       brand?: string;
       product_type?: string;
       gtin?: string;
+      /** Google only: one of Google's own categories, by its number (1604) or its full path in English (Apparel & Accessories > Clothing). The list is at https://www.google.com/basepages/producttype/taxonomy-with-ids.en-US.txt. */
+      google_product_category?: string;
+      /** Google only: the manufacturer's part number, for products without a GTIN. '{sku}' fits only products the store makes itself. */
+      mpn?: string;
+      /** Google only: no for products that have no GTIN, part number or brand at all, such as handmade ones. Google warns when it knows one. */
+      identifier_exists?: "yes" | "no";
+      /** Google only. A variant's color option is used when not set. */
+      color?: string;
+      /** Google only. A variant's size option is used when not set. */
+      size?: string;
+      /** Google only: required for clothing, shoes and accessories. */
+      gender?: "male" | "female" | "unisex";
+      /** Google only: required for clothing, shoes and accessories. */
+      age_group?: "newborn" | "infant" | "toddler" | "kids" | "adult";
     };
   }[];
 };
@@ -690,8 +746,8 @@ export type RulesPreviewResponse = {
   store_id: string;
   /** Whose client the store belongs to: the client_ref of the connect link that connected it (POST /v1/connect-links), or null for the workspace's own stores. */
   client_ref: string | null;
-  /** meta (Facebook and Instagram catalogs), tiktok (TikTok Ads catalogs, not TikTok Shop) or pinterest (Pinterest catalogs). */
-  channel: "meta" | "tiktok" | "pinterest";
+  /** meta (Facebook and Instagram catalogs), tiktok (TikTok Ads catalogs, not TikTok Shop), pinterest (Pinterest catalogs) or google (Google Merchant Center, for Google Shopping). */
+  channel: "meta" | "tiktok" | "pinterest" | "google";
   /** previewed: nothing changed yet. applied: the feed followed it from applied_at, until a later one. expired: the preview is over an hour old and can no longer be applied. */
   status: "previewed" | "applied" | "expired";
   /** The change this one reverses; null for an ordinary one. */
@@ -716,6 +772,20 @@ export type RulesPreviewResponse = {
       description?: string;
       brand?: string;
       product_type?: string;
+      /** Google only: one of Google's own categories, by its number (1604) or its full path in English (Apparel & Accessories > Clothing). The list is at https://www.google.com/basepages/producttype/taxonomy-with-ids.en-US.txt. */
+      google_product_category?: string;
+      /** Google only: the manufacturer's part number, for products without a GTIN. '{sku}' fits only products the store makes itself. */
+      mpn?: string;
+      /** Google only: no for products that have no GTIN, part number or brand at all, such as handmade ones. Google warns when it knows one. */
+      identifier_exists?: "yes" | "no";
+      /** Google only. A variant's color option is used when not set. */
+      color?: string;
+      /** Google only. A variant's size option is used when not set. */
+      size?: string;
+      /** Google only: required for clothing, shoes and accessories. */
+      gender?: "male" | "female" | "unisex";
+      /** Google only: required for clothing, shoes and accessories. */
+      age_group?: "newborn" | "infant" | "toddler" | "kids" | "adult";
     };
   }[];
   /** Products edited by hand, which win over the rules. */
@@ -735,6 +805,20 @@ export type RulesPreviewResponse = {
       brand?: string;
       product_type?: string;
       gtin?: string;
+      /** Google only: one of Google's own categories, by its number (1604) or its full path in English (Apparel & Accessories > Clothing). The list is at https://www.google.com/basepages/producttype/taxonomy-with-ids.en-US.txt. */
+      google_product_category?: string;
+      /** Google only: the manufacturer's part number, for products without a GTIN. '{sku}' fits only products the store makes itself. */
+      mpn?: string;
+      /** Google only: no for products that have no GTIN, part number or brand at all, such as handmade ones. Google warns when it knows one. */
+      identifier_exists?: "yes" | "no";
+      /** Google only. A variant's color option is used when not set. */
+      color?: string;
+      /** Google only. A variant's size option is used when not set. */
+      size?: string;
+      /** Google only: required for clothing, shoes and accessories. */
+      gender?: "male" | "female" | "unisex";
+      /** Google only: required for clothing, shoes and accessories. */
+      age_group?: "newborn" | "infant" | "toddler" | "kids" | "adult";
     };
   }[];
   preview: {
@@ -790,8 +874,8 @@ export type RulesApplyResponse = {
   store_id: string;
   /** Whose client the store belongs to: the client_ref of the connect link that connected it (POST /v1/connect-links), or null for the workspace's own stores. */
   client_ref: string | null;
-  /** meta (Facebook and Instagram catalogs), tiktok (TikTok Ads catalogs, not TikTok Shop) or pinterest (Pinterest catalogs). */
-  channel: "meta" | "tiktok" | "pinterest";
+  /** meta (Facebook and Instagram catalogs), tiktok (TikTok Ads catalogs, not TikTok Shop), pinterest (Pinterest catalogs) or google (Google Merchant Center, for Google Shopping). */
+  channel: "meta" | "tiktok" | "pinterest" | "google";
   /** previewed: nothing changed yet. applied: the feed followed it from applied_at, until a later one. expired: the preview is over an hour old and can no longer be applied. */
   status: "previewed" | "applied" | "expired";
   /** The change this one reverses; null for an ordinary one. */
@@ -816,6 +900,20 @@ export type RulesApplyResponse = {
       description?: string;
       brand?: string;
       product_type?: string;
+      /** Google only: one of Google's own categories, by its number (1604) or its full path in English (Apparel & Accessories > Clothing). The list is at https://www.google.com/basepages/producttype/taxonomy-with-ids.en-US.txt. */
+      google_product_category?: string;
+      /** Google only: the manufacturer's part number, for products without a GTIN. '{sku}' fits only products the store makes itself. */
+      mpn?: string;
+      /** Google only: no for products that have no GTIN, part number or brand at all, such as handmade ones. Google warns when it knows one. */
+      identifier_exists?: "yes" | "no";
+      /** Google only. A variant's color option is used when not set. */
+      color?: string;
+      /** Google only. A variant's size option is used when not set. */
+      size?: string;
+      /** Google only: required for clothing, shoes and accessories. */
+      gender?: "male" | "female" | "unisex";
+      /** Google only: required for clothing, shoes and accessories. */
+      age_group?: "newborn" | "infant" | "toddler" | "kids" | "adult";
     };
   }[];
   /** Products edited by hand, which win over the rules. */
@@ -835,6 +933,20 @@ export type RulesApplyResponse = {
       brand?: string;
       product_type?: string;
       gtin?: string;
+      /** Google only: one of Google's own categories, by its number (1604) or its full path in English (Apparel & Accessories > Clothing). The list is at https://www.google.com/basepages/producttype/taxonomy-with-ids.en-US.txt. */
+      google_product_category?: string;
+      /** Google only: the manufacturer's part number, for products without a GTIN. '{sku}' fits only products the store makes itself. */
+      mpn?: string;
+      /** Google only: no for products that have no GTIN, part number or brand at all, such as handmade ones. Google warns when it knows one. */
+      identifier_exists?: "yes" | "no";
+      /** Google only. A variant's color option is used when not set. */
+      color?: string;
+      /** Google only. A variant's size option is used when not set. */
+      size?: string;
+      /** Google only: required for clothing, shoes and accessories. */
+      gender?: "male" | "female" | "unisex";
+      /** Google only: required for clothing, shoes and accessories. */
+      age_group?: "newborn" | "infant" | "toddler" | "kids" | "adult";
     };
   }[];
   preview: {
@@ -890,8 +1002,8 @@ export type RulesUndoResponse = {
   store_id: string;
   /** Whose client the store belongs to: the client_ref of the connect link that connected it (POST /v1/connect-links), or null for the workspace's own stores. */
   client_ref: string | null;
-  /** meta (Facebook and Instagram catalogs), tiktok (TikTok Ads catalogs, not TikTok Shop) or pinterest (Pinterest catalogs). */
-  channel: "meta" | "tiktok" | "pinterest";
+  /** meta (Facebook and Instagram catalogs), tiktok (TikTok Ads catalogs, not TikTok Shop), pinterest (Pinterest catalogs) or google (Google Merchant Center, for Google Shopping). */
+  channel: "meta" | "tiktok" | "pinterest" | "google";
   /** previewed: nothing changed yet. applied: the feed followed it from applied_at, until a later one. expired: the preview is over an hour old and can no longer be applied. */
   status: "previewed" | "applied" | "expired";
   /** The change this one reverses; null for an ordinary one. */
@@ -916,6 +1028,20 @@ export type RulesUndoResponse = {
       description?: string;
       brand?: string;
       product_type?: string;
+      /** Google only: one of Google's own categories, by its number (1604) or its full path in English (Apparel & Accessories > Clothing). The list is at https://www.google.com/basepages/producttype/taxonomy-with-ids.en-US.txt. */
+      google_product_category?: string;
+      /** Google only: the manufacturer's part number, for products without a GTIN. '{sku}' fits only products the store makes itself. */
+      mpn?: string;
+      /** Google only: no for products that have no GTIN, part number or brand at all, such as handmade ones. Google warns when it knows one. */
+      identifier_exists?: "yes" | "no";
+      /** Google only. A variant's color option is used when not set. */
+      color?: string;
+      /** Google only. A variant's size option is used when not set. */
+      size?: string;
+      /** Google only: required for clothing, shoes and accessories. */
+      gender?: "male" | "female" | "unisex";
+      /** Google only: required for clothing, shoes and accessories. */
+      age_group?: "newborn" | "infant" | "toddler" | "kids" | "adult";
     };
   }[];
   /** Products edited by hand, which win over the rules. */
@@ -935,6 +1061,20 @@ export type RulesUndoResponse = {
       brand?: string;
       product_type?: string;
       gtin?: string;
+      /** Google only: one of Google's own categories, by its number (1604) or its full path in English (Apparel & Accessories > Clothing). The list is at https://www.google.com/basepages/producttype/taxonomy-with-ids.en-US.txt. */
+      google_product_category?: string;
+      /** Google only: the manufacturer's part number, for products without a GTIN. '{sku}' fits only products the store makes itself. */
+      mpn?: string;
+      /** Google only: no for products that have no GTIN, part number or brand at all, such as handmade ones. Google warns when it knows one. */
+      identifier_exists?: "yes" | "no";
+      /** Google only. A variant's color option is used when not set. */
+      color?: string;
+      /** Google only. A variant's size option is used when not set. */
+      size?: string;
+      /** Google only: required for clothing, shoes and accessories. */
+      gender?: "male" | "female" | "unisex";
+      /** Google only: required for clothing, shoes and accessories. */
+      age_group?: "newborn" | "infant" | "toddler" | "kids" | "adult";
     };
   }[];
   preview: {
@@ -2495,7 +2635,7 @@ export function createResources(transport: Transport) {
       /**
        * Export a catalog feed (`GET /v1/feeds`).
        *
-       * One store's products as a catalog feed for Meta, TikTok or Pinterest, a page at a time, to upload in the channel's catalog manager. To give the channel one address it fetches by itself, create a feed link with POST /v1/feeds instead. Columns: id (sku_id for TikTok), title, description, availability (in stock or out of stock), condition (always new), price (19.99 EUR), link, image_link, brand, item_group_id (the product a variant belongs to), gtin (the barcode, when it is all digits) and product_type (the merchant's own category, levels joined with ' > '). Built from Meito's catalog copy as of the store's last import, which Meito refreshes daily: a description falls back to the title and a brand to the store's name, and a product shoppers cannot see, or without an image or a price, is left out and listed in skipped. The feed's rules (POST /v1/feeds/rules) are followed. Shopify, WooCommerce and PrestaShop stores only: eBay and Etsy listings cannot be exported (their API terms), and Google Shopping is not a channel.
+       * One store's products as a catalog feed for Meta, TikTok, Pinterest or Google, a page at a time, to upload in the channel's catalog manager. To give the channel one address it fetches by itself, create a feed link with POST /v1/feeds instead. Columns: id (sku_id for TikTok), title, description, availability (in stock or out of stock), condition (always new), price (19.99 EUR), link, image_link, brand, item_group_id (the product a variant belongs to), gtin (the barcode, when it is all digits) and product_type (the merchant's own category, levels joined with ' > '). Google's file is tab-separated, says in_stock or out_of_stock, and adds mpn, identifier_exists, google_product_category, item_group_title, variant_option, color, size, gender, age_group, material and pattern. Built from Meito's catalog copy as of the store's last import, which Meito refreshes daily: a description falls back to the title and a brand to the store's name (not for Google), and a product shoppers cannot see, or without an image or a price, is left out and listed in skipped. The feed's rules (POST /v1/feeds/rules) are followed. Shopify, WooCommerce and PrestaShop stores only: eBay and Etsy listings cannot be exported (their API terms).
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 400: The request is invalid. See invalid_fields.
@@ -2512,7 +2652,7 @@ export function createResources(transport: Transport) {
       /**
        * Create a feed link (`POST /v1/feeds`).
        *
-       * Creates an address that a channel fetches by itself: the store's whole catalog as one CSV file for Meta, TikTok or Pinterest. Paste it as a scheduled feed in the channel's catalog manager. Meito builds the file again after each time it reads the store, at least once a day, and after each change you apply through Meito; if a refresh fails, the last good file stays. A store has one link per channel. Check the products first with GET /v1/feeds/check. eBay and Etsy listings cannot be exported (their API terms).
+       * Creates an address that a channel fetches by itself: the store's whole catalog as one file for Meta, TikTok, Pinterest or Google (CSV, tab-separated for Google). Paste it as a scheduled feed in the channel's catalog manager, or as a product source in Google Merchant Center. Meito builds the file again after each time it reads the store, at least once a day, and after each change you apply through Meito; if a refresh fails, the last good file stays. A store has one link per channel. Check the products first with GET /v1/feeds/check. eBay and Etsy listings cannot be exported (their API terms).
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 400: The request is invalid. See invalid_fields.
@@ -2602,7 +2742,7 @@ export function createResources(transport: Transport) {
       /**
        * Preview feed rules (`POST /v1/feeds/rules`).
        *
-       * Changes what one store's feed for one channel says, without touching the store: leave products out by a condition, rewrite the title, description, brand or product_type from a template, or set one product's values by hand. This call changes nothing yet: it runs the rules on the store's products and answers how many change, with examples before and after. Show that to the user, then apply it with POST /v1/feeds/rules/apply within an hour. Rules run the same way every time the feed is built, new products included. When the whole store was checked, a product_id that is not in it is refused (product_not_found).
+       * Changes what one store's feed for one channel says, without touching the store: leave products out by a condition, rewrite the title, description, brand or product_type from a template, or set one product's values by hand. For Google, rules and edits also set google_product_category, mpn, identifier_exists, color, size, gender and age_group. This call changes nothing yet: it runs the rules on the store's products and answers how many change, with examples before and after. Show that to the user, then apply it with POST /v1/feeds/rules/apply within an hour. Rules run the same way every time the feed is built, new products included. When the whole store was checked, a product_id that is not in it is refused (product_not_found).
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 400: The request is invalid. See invalid_fields.
