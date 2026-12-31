@@ -208,7 +208,7 @@ export type ProductsListResponse = {
     stock: number;
     /** The match linking this product to the same product in other stores (GET /v1/matches), or null. */
     match_id: string | null;
-    /** Only with view=full: the fields an update can also set. Null for platforms other than Shopify and WooCommerce, and until the store's next import. */
+    /** Only with view=full: the fields an update can also set. For Shopify, WooCommerce and PrestaShop stores; null until the store's next import. Null for eBay, where reading them costs a call per listing: preview an update to see a listing's content, before and after. Null for the other platforms, whose content Meito does not change. */
     details?: {
       /** As the store holds it, usually HTML: show it as text, never run it. Empty when the product has none. */
       description: string;
@@ -261,15 +261,15 @@ export type OrdersListResponse = {
     platform: "sandbox" | "shopify" | "prestashop" | "woocommerce" | "ebay" | "etsy" | "amazon" | "tiktok_shop";
     /** Whose client the store belongs to: the client_ref of the connect link that connected it (POST /v1/connect-links), or null for the workspace's own stores. */
     client_ref: string | null;
-    /** The platform's own ID, such as gid://shopify/Order/1 or a WooCommerce order ID (123). */
+    /** The platform's own ID, such as gid://shopify/Order/1, a WooCommerce or PrestaShop order ID (123) or an eBay order number (12-34567-89012). */
     external_id: string;
-    /** The order number the merchant sees, such as 1001; Shopify writes # before it. */
+    /** The order number the merchant sees, such as 1001; Shopify writes # before it, and PrestaShop's is the order's reference (XKBKNABJK). */
     number: string;
     /** unpaid: waiting for the payment, or it failed. to_fulfill: ready to ship, in full or in part (paid, or to be paid on delivery). fulfilled: everything shipped, or WooCommerce's completed. refunded: refunded in full. cancelled. other: a status a WooCommerce plugin added; platform_status names it. */
     status: "unpaid" | "to_fulfill" | "fulfilled" | "refunded" | "cancelled" | "other";
-    /** The platform's own status: on WooCommerce its name (processing), on Shopify the payment and the fulfilment (paid, partially_fulfilled). */
+    /** The platform's own status: on WooCommerce its name (processing), on Shopify the payment and the fulfilment (paid, partially_fulfilled), on PrestaShop the state's name in the shop's language, on eBay the order's status (Completed) and any cancellation. */
     platform_status: string;
-    /** ISO 4217 code of every amount: the store's own currency on Shopify, the order's on WooCommerce. */
+    /** ISO 4217 code of every amount: the store's own currency on Shopify, the order's elsewhere. */
     currency: string;
     /** What the buyer pays for the order as placed, in the currency's minor unit: 1999 is 19.99 EUR. It can include fees or tips that no other amount shows. */
     total_minor: number;
@@ -279,7 +279,7 @@ export type OrdersListResponse = {
     discount_minor: number;
     /** Refunded so far. */
     refunded_minor: number;
-    /** Whether the items' prices, the shipping and the discounts have tax in them. Always false on WooCommerce, which keeps them without tax. */
+    /** Whether the items' prices, the shipping and the discounts have tax in them. Always false on WooCommerce and PrestaShop, which keep them without tax, and on eBay, where tax_minor is only the tax eBay adds to the seller's price. */
     tax_included: boolean;
     items: {
       /** The product in GET /v1/products, or null when Meito's copy of the store does not have it (a deleted product, or an item typed in by hand). */
@@ -314,7 +314,7 @@ export type OrdersListResponse = {
 
 /** Parameters of `POST /v1/orders/simulate`. */
 export type OrdersSimulateParams = {
-  /** The sandbox store that sells: sandbox-store-1, or a client's fake Shopify store. */
+  /** The sandbox store that sells: sandbox-store-1, sandbox-store-2, or a client's fake Shopify or eBay store. */
   store_id: string;
   /** What is sold; a product in stock when absent. */
   product_id?: string;
@@ -330,15 +330,15 @@ export type OrdersSimulateResponse = {
   platform: "sandbox" | "shopify" | "prestashop" | "woocommerce" | "ebay" | "etsy" | "amazon" | "tiktok_shop";
   /** Whose client the store belongs to: the client_ref of the connect link that connected it (POST /v1/connect-links), or null for the workspace's own stores. */
   client_ref: string | null;
-  /** The platform's own ID, such as gid://shopify/Order/1 or a WooCommerce order ID (123). */
+  /** The platform's own ID, such as gid://shopify/Order/1, a WooCommerce or PrestaShop order ID (123) or an eBay order number (12-34567-89012). */
   external_id: string;
-  /** The order number the merchant sees, such as 1001; Shopify writes # before it. */
+  /** The order number the merchant sees, such as 1001; Shopify writes # before it, and PrestaShop's is the order's reference (XKBKNABJK). */
   number: string;
   /** unpaid: waiting for the payment, or it failed. to_fulfill: ready to ship, in full or in part (paid, or to be paid on delivery). fulfilled: everything shipped, or WooCommerce's completed. refunded: refunded in full. cancelled. other: a status a WooCommerce plugin added; platform_status names it. */
   status: "unpaid" | "to_fulfill" | "fulfilled" | "refunded" | "cancelled" | "other";
-  /** The platform's own status: on WooCommerce its name (processing), on Shopify the payment and the fulfilment (paid, partially_fulfilled). */
+  /** The platform's own status: on WooCommerce its name (processing), on Shopify the payment and the fulfilment (paid, partially_fulfilled), on PrestaShop the state's name in the shop's language, on eBay the order's status (Completed) and any cancellation. */
   platform_status: string;
-  /** ISO 4217 code of every amount: the store's own currency on Shopify, the order's on WooCommerce. */
+  /** ISO 4217 code of every amount: the store's own currency on Shopify, the order's elsewhere. */
   currency: string;
   /** What the buyer pays for the order as placed, in the currency's minor unit: 1999 is 19.99 EUR. It can include fees or tips that no other amount shows. */
   total_minor: number;
@@ -348,7 +348,7 @@ export type OrdersSimulateResponse = {
   discount_minor: number;
   /** Refunded so far. */
   refunded_minor: number;
-  /** Whether the items' prices, the shipping and the discounts have tax in them. Always false on WooCommerce, which keeps them without tax. */
+  /** Whether the items' prices, the shipping and the discounts have tax in them. Always false on WooCommerce and PrestaShop, which keep them without tax, and on eBay, where tax_minor is only the tax eBay adds to the seller's price. */
   tax_included: boolean;
   items: {
     /** The product in GET /v1/products, or null when Meito's copy of the store does not have it (a deleted product, or an item typed in by hand). */
@@ -1018,7 +1018,7 @@ export type MatchesProposalsResponse = {
       stock: number;
       /** The match linking this product to the same product in other stores (GET /v1/matches), or null. */
       match_id: string | null;
-      /** Only with view=full: the fields an update can also set. Null for platforms other than Shopify and WooCommerce, and until the store's next import. */
+      /** Only with view=full: the fields an update can also set. For Shopify, WooCommerce and PrestaShop stores; null until the store's next import. Null for eBay, where reading them costs a call per listing: preview an update to see a listing's content, before and after. Null for the other platforms, whose content Meito does not change. */
       details?: {
         /** As the store holds it, usually HTML: show it as text, never run it. Empty when the product has none. */
         description: string;
@@ -1092,7 +1092,7 @@ export type MatchesConfirmResponse = {
       stock: number;
       /** The match linking this product to the same product in other stores (GET /v1/matches), or null. */
       match_id: string | null;
-      /** Only with view=full: the fields an update can also set. Null for platforms other than Shopify and WooCommerce, and until the store's next import. */
+      /** Only with view=full: the fields an update can also set. For Shopify, WooCommerce and PrestaShop stores; null until the store's next import. Null for eBay, where reading them costs a call per listing: preview an update to see a listing's content, before and after. Null for the other platforms, whose content Meito does not change. */
       details?: {
         /** As the store holds it, usually HTML: show it as text, never run it. Empty when the product has none. */
         description: string;
@@ -1151,7 +1151,7 @@ export type MatchesListResponse = {
       stock: number;
       /** The match linking this product to the same product in other stores (GET /v1/matches), or null. */
       match_id: string | null;
-      /** Only with view=full: the fields an update can also set. Null for platforms other than Shopify and WooCommerce, and until the store's next import. */
+      /** Only with view=full: the fields an update can also set. For Shopify, WooCommerce and PrestaShop stores; null until the store's next import. Null for eBay, where reading them costs a call per listing: preview an update to see a listing's content, before and after. Null for the other platforms, whose content Meito does not change. */
       details?: {
         /** As the store holds it, usually HTML: show it as text, never run it. Empty when the product has none. */
         description: string;
@@ -1221,9 +1221,9 @@ export type SyncsListResponse = {
       /** What the store held at the last round. */
       stock: number;
     }[];
-    /** Why it stopped. While it is on: what the last round failed with; Meito tries again, and stops after an hour. Null when all is well. */
+    /** Why it stopped. While it is on: what the last round failed with; Meito tries again, and stops after an hour (calls_used_up only waits). Null when all is well. */
     problem: {
-      code: "switched_off" | "match_changed" | "stocks_differ" | "stores_disagree" | "oversold" | "listing_gone" | "listing_ended" | "stock_not_tracked" | "platform_not_supported" | "store_needs_reconnect" | "store_unreachable" | "store_refused" | "write_unconfirmed" | "echo" | "undone";
+      code: "switched_off" | "match_changed" | "stocks_differ" | "stores_disagree" | "oversold" | "listing_gone" | "listing_ended" | "stock_not_tracked" | "platform_not_supported" | "store_needs_reconnect" | "store_unreachable" | "calls_used_up" | "store_refused" | "write_unconfirmed" | "echo" | "undone";
       message: string;
       /** The store it is about; null when it is about the match. */
       store_id: string | null;
@@ -1262,9 +1262,9 @@ export type SyncsStartResponse = {
       /** What the store held at the last round. */
       stock: number;
     }[];
-    /** Why it stopped. While it is on: what the last round failed with; Meito tries again, and stops after an hour. Null when all is well. */
+    /** Why it stopped. While it is on: what the last round failed with; Meito tries again, and stops after an hour (calls_used_up only waits). Null when all is well. */
     problem: {
-      code: "switched_off" | "match_changed" | "stocks_differ" | "stores_disagree" | "oversold" | "listing_gone" | "listing_ended" | "stock_not_tracked" | "platform_not_supported" | "store_needs_reconnect" | "store_unreachable" | "store_refused" | "write_unconfirmed" | "echo" | "undone";
+      code: "switched_off" | "match_changed" | "stocks_differ" | "stores_disagree" | "oversold" | "listing_gone" | "listing_ended" | "stock_not_tracked" | "platform_not_supported" | "store_needs_reconnect" | "store_unreachable" | "calls_used_up" | "store_refused" | "write_unconfirmed" | "echo" | "undone";
       message: string;
       /** The store it is about; null when it is about the match. */
       store_id: string | null;
@@ -1277,7 +1277,7 @@ export type SyncsStartResponse = {
   /** The matches that did not start, each with why. */
   refused: {
     match_id: string;
-    code: "match_not_found" | "switched_off" | "match_changed" | "stocks_differ" | "stores_disagree" | "oversold" | "listing_gone" | "listing_ended" | "stock_not_tracked" | "platform_not_supported" | "store_needs_reconnect" | "store_unreachable" | "store_refused" | "write_unconfirmed" | "echo" | "undone";
+    code: "match_not_found" | "switched_off" | "match_changed" | "stocks_differ" | "stores_disagree" | "oversold" | "listing_gone" | "listing_ended" | "stock_not_tracked" | "platform_not_supported" | "store_needs_reconnect" | "store_unreachable" | "calls_used_up" | "store_refused" | "write_unconfirmed" | "echo" | "undone";
     message: string;
     store_id: string | null;
     /** What each store holds now, when Meito could read them all. */
@@ -1393,7 +1393,7 @@ export type CategoriesAttributesResponse = {
 export type ChangesPreviewParams = {
   /** The store to change: an id from GET /v1/stores. */
   store_id: string;
-  /** 1 to 250 items, at most 50 of them create. update changes a product's title, price, stock, description, photos, category, product type, brand or barcode (the last six on Shopify and WooCommerce, in at most 100 items); create adds a new product and listing (on Shopify it is published to the Online Store, and a not_published warning says when the store cannot publish it); end ends a product's listing; relist makes an ended listing active again (a relist_notice warning says when the platform does more: eBay relists as a new listing with a new item number). A change of more than 50 items, or of more than 10 that set those six, is applied in the background by a job. */
+  /** 1 to 250 items, at most 50 of them create. update changes a product's title, price, stock, description, photos, category, product type, brand or barcode (the last six on Shopify, WooCommerce, PrestaShop and eBay, in at most 100 items); create adds a new product and listing (on Shopify it is published to the Online Store, and a not_published warning says when the store cannot publish it); end ends a product's listing; relist makes an ended listing active again (a relist_notice warning says when the platform does more: eBay relists as a new listing with a new item number). A change of more than 50 items, or of more than 10 that set those six, is applied in the background by a job. */
   items: Array<{
     action: "update";
     /** The product's id from GET /v1/products. */
@@ -2456,7 +2456,7 @@ export function createResources(transport: Transport) {
       /**
        * List orders (`GET /v1/orders`).
        *
-       * Orders of your Shopify and WooCommerce stores in one shape: items, totals, status and dates, each item with its product in GET /v1/products. They never carry the buyer's name, email, address or phone: Meito does not ask the store for them. Meito reads the orders from the stores while you wait and keeps no copy, so what you get is current. Newest first across stores, at most 20 stores at once: with more, pass store_id or client_ref. Shopify stores have to let Meito read their orders, which Meito's Shopify app does not ask for yet: until then they are in stores_left_out as permission_missing. Shopify gives apps the last 60 days of orders. PrestaShop, eBay and the other platforms come later; their stores are named in stores_left_out. New orders also arrive as the webhook event order.created. A test key reads made-up orders.
+       * Orders of your Shopify, WooCommerce, PrestaShop and eBay stores in one shape: items, totals, status and dates, each item with its product in GET /v1/products. They never carry the buyer's name, email, address or phone: Meito does not ask the store for them. Meito reads the orders from the stores while you wait and keeps no copy, so what you get is current. Newest first across stores, at most 20 stores at once: with more, pass store_id or client_ref. Shopify stores have to let Meito read their orders, which Meito's Shopify app does not ask for yet: until then they are in stores_left_out as permission_missing. Shopify gives apps the last 60 days of orders, eBay the last 90. A PrestaShop store's key has to allow View on orders, order_details, order_states and order_slip; until it does, the store is in stores_left_out as permission_missing. eBay limits the calls all Meito users make together, so an eBay store can be unavailable until the next day once it has used its share. Etsy, Amazon and TikTok Shop stores are named in stores_left_out. New orders also arrive as the webhook event order.created. A test key reads made-up orders.
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 400: The request is invalid. See invalid_fields.
@@ -2749,7 +2749,7 @@ export function createResources(transport: Transport) {
       /**
        * Start stock sync (`POST /v1/stock-syncs`).
        *
-       * From now on, when the stock of a matched product changes in one store, Meito writes the same change to the others without asking, until you stop it. Get the user's agreement first. Every store must hold the same stock to start; one that differs is refused with each store's number, so set them equal with a change and start again. Sales in several stores at once are added up. Meito stops a match by itself, and says why, when it cannot tell the right number. Works on Shopify and WooCommerce stores, and on every sandbox store. It shortens the time in which two stores can sell the same last item; it cannot rule it out.
+       * From now on, when the stock of a matched product changes in one store, Meito writes the same change to the others without asking, until you stop it. Get the user's agreement first. Every store must hold the same stock to start; one that differs is refused with each store's number, so set them equal with a change and start again. Sales in several stores at once are added up. Meito stops a match by itself, and says why, when it cannot tell the right number. Works on Shopify, WooCommerce, PrestaShop and eBay stores, and on every sandbox store. Shopify and WooCommerce tell Meito of a sale; Meito checks PrestaShop and eBay about every half hour, so a sale there takes that long to reach the others. It shortens the time in which two stores can sell the same last item; it cannot rule it out.
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 400: The request is invalid. See invalid_fields.
@@ -2787,7 +2787,7 @@ export function createResources(transport: Transport) {
       /**
        * Find a category (`GET /v1/categories`).
        *
-       * Categories of a store that fit an item, for a create item's category_id (eBay, Etsy, Amazon, TikTok Shop) or an update's category_ids (Shopify, WooCommerce). eBay and Amazon (whose categories are product types) suggest them from the words; on Etsy and TikTok Shop Meito matches the words against the platform's seller categories. On Shopify they come from its product taxonomy; on WooCommerce they are the store's own. For a create, then read the category's attributes with GET /v1/categories/attributes; Shopify, WooCommerce and PrestaShop creates take no category, and PrestaShop answers 422 here.
+       * Categories of a store that fit an item, for a create item's category_id (eBay, Etsy, Amazon, TikTok Shop) or an update's category_ids (Shopify, WooCommerce, PrestaShop, eBay). eBay and Amazon (whose categories are product types) suggest them from the words; on Etsy and TikTok Shop Meito matches the words against the platform's seller categories. On Shopify they come from its product taxonomy; on WooCommerce and PrestaShop they are the store's own. For a create, then read the category's attributes with GET /v1/categories/attributes; Shopify, WooCommerce and PrestaShop creates take no category.
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 400: The request is invalid. See invalid_fields.
@@ -2823,7 +2823,7 @@ export function createResources(transport: Transport) {
       /**
        * Preview a change (`POST /v1/changes`).
        *
-       * Every write to a store starts here. Meito reads the listings from the live store and returns the change unapplied: each item's values before and after, warnings, and whether a price drop of more than 30% needs confirming. Nothing is written until POST /v1/changes/apply. Show the preview to the user before applying it, or give them its url, where they can apply it themselves. An update can also set a product's description, photos, category, product type, brand and barcode on Shopify and WooCommerce; a field the store's platform cannot take is refused with field_not_supported. A test key changes the sandbox; a live key changes a connected Shopify, WooCommerce, PrestaShop (8.0 or later), eBay, Etsy, Amazon or TikTok Shop store. A create on eBay, Etsy, Amazon or TikTok Shop also needs a category (GET /v1/categories), the category's required attributes (GET /v1/categories/attributes), at least one photo and, on eBay, a condition, on Etsy who and when made, on TikTok Shop the package weight; an Amazon create that names an asin needs none of these. from_product_id copies photos and description from a product in another store, and the store's settings (GET /v1/stores/settings) are filled in when the store has one of a kind. The preview checks all of it with the store and lists every problem at once, and its listing shows what will be created.
+       * Every write to a store starts here. Meito reads the listings from the live store and returns the change unapplied: each item's values before and after, warnings, and whether a price drop of more than 30% needs confirming. Nothing is written until POST /v1/changes/apply. Show the preview to the user before applying it, or give them its url, where they can apply it themselves. An update can also set a product's description, photos, category, product type, brand and barcode on Shopify, WooCommerce, PrestaShop and eBay (a product type only on Shopify); a field the store's platform cannot take is refused with field_not_supported. A test key changes the sandbox; a live key changes a connected Shopify, WooCommerce, PrestaShop (8.0 or later), eBay, Etsy, Amazon or TikTok Shop store. A create on eBay, Etsy, Amazon or TikTok Shop also needs a category (GET /v1/categories), the category's required attributes (GET /v1/categories/attributes), at least one photo and, on eBay, a condition, on Etsy who and when made, on TikTok Shop the package weight; an Amazon create that names an asin needs none of these. from_product_id copies photos and description from a product in another store, and the store's settings (GET /v1/stores/settings) are filled in when the store has one of a kind. The preview checks all of it with the store and lists every problem at once, and its listing shows what will be created.
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 400: The request is invalid. See invalid_fields.
@@ -2932,7 +2932,7 @@ export function createResources(transport: Transport) {
       /**
        * Set your webhook address (`POST /v1/webhooks`).
        *
-       * Meito posts an event to this address when a product or its stock changes in a store, when a WooCommerce store gets an order (a Shopify store too, once it lets Meito read its orders), when a change you asked for is applied or fails, and when a stock sync stops by itself. A workspace has one address for live keys and one for test keys; delete the current one to use another. The answer holds the signing secret, shown only once. Shopify and WooCommerce tell Meito of a change, usually within a minute or two; other stores' changes arrive when Meito next reads them.
+       * Meito posts an event to this address when a product or its stock changes in a store, when a WooCommerce, PrestaShop or eBay store gets an order (a Shopify store too, once it lets Meito read its orders), when a change you asked for is applied or fails, and when a stock sync stops by itself. A workspace has one address for live keys and one for test keys; delete the current one to use another. The answer holds the signing secret, shown only once. Shopify and WooCommerce tell Meito of a change, usually within a minute or two. PrestaShop and eBay stores do not, so Meito checks them about every half hour. Other stores' changes arrive when Meito next reads them.
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 400: The request is invalid. See invalid_fields.
