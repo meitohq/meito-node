@@ -204,8 +204,10 @@ export type ProductsListResponse = {
     price_minor: number;
     /** ISO 4217 code. */
     currency: string;
-    /** Sellable quantity across the store's locations. */
+    /** Sellable quantity across the store's locations. 0 can also mean that the store does not count this product's stock: read in_stock before calling it sold out. */
     stock: number;
+    /** Whether shoppers can buy it now. True with a stock of 0 when the store does not count this product's stock, or keeps selling it at 0. False means sold out. It does not say whether the product is published. */
+    in_stock: boolean;
     /** The match linking this product to the same product in other stores (GET /v1/matches), or null. */
     match_id: string | null;
     /** Only with view=full: the fields an update can also set. For Shopify, WooCommerce and PrestaShop stores; null until the store's next import. Null for eBay, where reading them costs a call per listing: preview an update to see a listing's content, before and after. Null for the other platforms. */
@@ -1154,8 +1156,10 @@ export type MatchesProposalsResponse = {
       price_minor: number;
       /** ISO 4217 code. */
       currency: string;
-      /** Sellable quantity across the store's locations. */
+      /** Sellable quantity across the store's locations. 0 can also mean that the store does not count this product's stock: read in_stock before calling it sold out. */
       stock: number;
+      /** Whether shoppers can buy it now. True with a stock of 0 when the store does not count this product's stock, or keeps selling it at 0. False means sold out. It does not say whether the product is published. */
+      in_stock: boolean;
       /** The match linking this product to the same product in other stores (GET /v1/matches), or null. */
       match_id: string | null;
       /** Only with view=full: the fields an update can also set. For Shopify, WooCommerce and PrestaShop stores; null until the store's next import. Null for eBay, where reading them costs a call per listing: preview an update to see a listing's content, before and after. Null for the other platforms. */
@@ -1228,8 +1232,10 @@ export type MatchesConfirmResponse = {
       price_minor: number;
       /** ISO 4217 code. */
       currency: string;
-      /** Sellable quantity across the store's locations. */
+      /** Sellable quantity across the store's locations. 0 can also mean that the store does not count this product's stock: read in_stock before calling it sold out. */
       stock: number;
+      /** Whether shoppers can buy it now. True with a stock of 0 when the store does not count this product's stock, or keeps selling it at 0. False means sold out. It does not say whether the product is published. */
+      in_stock: boolean;
       /** The match linking this product to the same product in other stores (GET /v1/matches), or null. */
       match_id: string | null;
       /** Only with view=full: the fields an update can also set. For Shopify, WooCommerce and PrestaShop stores; null until the store's next import. Null for eBay, where reading them costs a call per listing: preview an update to see a listing's content, before and after. Null for the other platforms. */
@@ -1287,8 +1293,10 @@ export type MatchesListResponse = {
       price_minor: number;
       /** ISO 4217 code. */
       currency: string;
-      /** Sellable quantity across the store's locations. */
+      /** Sellable quantity across the store's locations. 0 can also mean that the store does not count this product's stock: read in_stock before calling it sold out. */
       stock: number;
+      /** Whether shoppers can buy it now. True with a stock of 0 when the store does not count this product's stock, or keeps selling it at 0. False means sold out. It does not say whether the product is published. */
+      in_stock: boolean;
       /** The match linking this product to the same product in other stores (GET /v1/matches), or null. */
       match_id: string | null;
       /** Only with view=full: the fields an update can also set. For Shopify, WooCommerce and PrestaShop stores; null until the store's next import. Null for eBay, where reading them costs a call per listing: preview an update to see a listing's content, before and after. Null for the other platforms. */
