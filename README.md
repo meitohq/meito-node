@@ -15,6 +15,38 @@ Every type and method is generated from the API's
 was released with. It has no dependencies and runs wherever `fetch` does: Node.js 22+, Deno, Bun,
 edge runtimes and browsers.
 
+## Set it up with your coding agent
+
+Paste this into Claude Code, Codex, Cursor or another coding agent:
+
+```text
+Set up Meito in this project and make a first change on its sandbox.
+
+Meito is one API for stores and marketplaces. Every change is previewed first, applied only after I agree, and can be undone.
+
+1. Read https://meito.dev/llms.txt. It is the whole API reference.
+2. Look for MEITO_API_KEY in the environment or in .env. If it is missing, ask me to sign in at https://meito.dev/sign-in, create a test key on the dashboard and save it in .env myself. Don't ask me to paste it in this chat, and keep .env out of git.
+3. In a Node.js project, run npm install @meitohq/node. Otherwise call https://api.meito.dev directly.
+4. List the stores the key reaches. A test key reaches three fake stores, so nothing real can change.
+5. Find a product that two of those stores sell and preview one new price in both. Show me each price before and after, and wait for my yes.
+6. Apply both changes and read the prices back. Then preview the undo, apply it, and check the old prices are back.
+7. Tell me what you did and where Meito fits in this project.
+```
+
+## See one change, from preview to undo
+
+[`examples/first-change.mjs`](examples/first-change.mjs) is the whole idea in one file: it lists the
+stores, previews a price change, prints the price before and after, applies it and undoes it. It
+runs on the sandbox's fake stores and refuses a live key.
+
+Create a free test key on the [dashboard](https://meito.dev/dashboard/keys) and save it in a file
+named `.env`, kept out of git, as `MEITO_API_KEY=mk_test_…`. Then:
+
+```sh
+npm install @meitohq/node
+node --env-file=.env node_modules/@meitohq/node/examples/first-change.mjs
+```
+
 ## Install
 
 ```sh
