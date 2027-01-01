@@ -1765,7 +1765,7 @@ export type ChangesPreviewResponse = {
   /** Apply the preview before this time. */
   expires_at: string;
   applied_at: string | null;
-  /** The job applying this change in the background, once a change of more than 50 items is applied: follow it with GET /v1/jobs?id=. Null otherwise. */
+  /** The job applying this change in the background, once a change of more than 50 items is applied, or one that stopped halfway is being finished: follow it with GET /v1/jobs?id=. Null otherwise. */
   job_id: string | null;
   /** A next step. */
   agent_hint?: string;
@@ -1893,7 +1893,7 @@ export type ChangesListResponse = {
     /** Apply the preview before this time. */
     expires_at: string;
     applied_at: string | null;
-    /** The job applying this change in the background, once a change of more than 50 items is applied: follow it with GET /v1/jobs?id=. Null otherwise. */
+    /** The job applying this change in the background, once a change of more than 50 items is applied, or one that stopped halfway is being finished: follow it with GET /v1/jobs?id=. Null otherwise. */
     job_id: string | null;
     /** A next step. */
     agent_hint?: string;
@@ -2016,7 +2016,7 @@ export type ChangesApplyResponse = {
   /** Apply the preview before this time. */
   expires_at: string;
   applied_at: string | null;
-  /** The job applying this change in the background, once a change of more than 50 items is applied: follow it with GET /v1/jobs?id=. Null otherwise. */
+  /** The job applying this change in the background, once a change of more than 50 items is applied, or one that stopped halfway is being finished: follow it with GET /v1/jobs?id=. Null otherwise. */
   job_id: string | null;
   /** A next step. */
   agent_hint?: string;
@@ -2134,7 +2134,7 @@ export type ChangesUndoResponse = {
   /** Apply the preview before this time. */
   expires_at: string;
   applied_at: string | null;
-  /** The job applying this change in the background, once a change of more than 50 items is applied: follow it with GET /v1/jobs?id=. Null otherwise. */
+  /** The job applying this change in the background, once a change of more than 50 items is applied, or one that stopped halfway is being finished: follow it with GET /v1/jobs?id=. Null otherwise. */
   job_id: string | null;
   /** A next step. */
   agent_hint?: string;
@@ -2151,7 +2151,7 @@ export type JobsReadResponse = {
   id: string;
   /** test calls the sandbox; live calls your connected stores. */
   mode: "test" | "live";
-  /** change_apply applies a change of more than 50 items; catalog_import refreshes a store's catalog copy. */
+  /** change_apply applies a change of more than 50 items, or finishes one that stopped halfway; catalog_import refreshes a store's catalog copy. */
   kind: "change_apply" | "catalog_import";
   /** The store it works on, as in GET /v1/stores. */
   store_id: string;
@@ -3062,7 +3062,7 @@ export function createResources(transport: Transport) {
       /**
        * Apply a change (`POST /v1/changes/apply`).
        *
-       * Applies a previewed change, once the user has agreed. If the store changed since the preview, nothing is written and the change becomes stale: preview again. Up to 50 items (10 when they set descriptions, photos, categories, product types, brands or barcodes) are applied in this call. A bigger change runs in the background: the answer has status applying and a job_id, it starts within 30 minutes, and GET /v1/jobs?id= shows its progress. A store takes one change at a time: meanwhile you get a retryable 409 store_busy and the preview stays valid. After a 503 change_outcome_unknown, apply the same change again a minute later: it is finished, not repeated.
+       * Applies a previewed change, once the user has agreed. If the store changed since the preview, nothing is written and the change becomes stale: preview again. Up to 50 items (10 when they set descriptions, photos, categories, product types, brands or barcodes) are applied in this call. A bigger change runs in the background: the answer has status applying and a job_id, it starts within 30 minutes, and GET /v1/jobs?id= shows its progress. A store takes one change at a time: meanwhile you get a retryable 409 store_busy and the preview stays valid. After a 503 change_outcome_unknown, apply the same change again a minute later: it is finished, not repeated. If nobody does, Meito finishes it by itself within about half an hour.
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 400: The request is invalid. See invalid_fields.
