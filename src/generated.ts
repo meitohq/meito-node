@@ -83,11 +83,11 @@ export type ConnectionsListResponse = {
     platform: "sandbox" | "shopify" | "prestashop" | "woocommerce" | "ebay" | "etsy" | "amazon" | "tiktok_shop";
     /** The store's name on its platform; the seller's username on eBay, the shop's name on Etsy and TikTok Shop, the seller's store name on Amazon with the marketplace. */
     store_name: string;
-    /** The platform's address for the store: x.myshopify.com for Shopify, the store's URL (https://shop.example.com) for PrestaShop and WooCommerce, null for eBay, where a seller account has no address of its own, for Etsy and TikTok Shop, whose shops Meito knows by their ID, and for Amazon, where one connection is one seller account in one marketplace. */
+    /** The platform's address for the store: x.myshopify.com for Shopify, the store's URL (https://shop.example.com) for PrestaShop and WooCommerce, null for eBay, Etsy, TikTok Shop and Amazon. */
     store_domain: string | null;
-    /** connected works; needs_reconnect means the platform refused Meito's access and the merchant must reconnect (open Meito from the Shopify admin, connect the PrestaShop store again with a working webservice key, connect the WooCommerce store again and approve Meito there, or connect the eBay account, Etsy shop, Amazon seller account or TikTok shop again); disconnected means the app was removed. */
+    /** connected works; needs_reconnect means the platform refused access and the merchant must connect the store again (on Shopify, by opening the app in its admin; on PrestaShop, with a working key); disconnected means the app was removed. */
     status: "connected" | "needs_reconnect" | "disconnected";
-    /** Products in Meito's catalog copy of this store. */
+    /** How many of the store's products you can read. */
     product_count: number;
     /** The catalog import: pending or running while the copy is being filled, failed when the last attempt gave up, idle otherwise. eBay and Etsy stores are imported again every 5 hours, because their terms limit how old listing data may be. */
     import_status: "idle" | "pending" | "running" | "failed";
@@ -104,7 +104,7 @@ export type ConnectionsListResponse = {
 export type ConnectCreateParams = {
   /** Your own ID for this client: up to 128 letters, digits, and _ . : -. Every store they connect carries it. Do not use a name or an email address. */
   client_ref: string;
-  /** Where the client's browser goes when they finish: https://, or http://localhost while you develop. Meito adds meito_result, meito_link_id and, once connected, meito_store_id to its query. */
+  /** Where the client's browser goes when they finish: https://, or http://localhost while you develop. These are added to its query: meito_result, meito_link_id and, once connected, meito_store_id. */
   return_url: string;
   /** Your name as this client knows it, shown on the page instead of the one saved on the dashboard. A live link needs one of the two. */
   brand_name?: string;
@@ -189,7 +189,7 @@ export type ProductsListResponse = {
   /** test calls the sandbox; live calls your connected stores. */
   mode: "test" | "live";
   data: {
-    /** Meito's ID for this product in the catalog copy. */
+    /** The product's ID in this API: use it in every call. */
     id: string;
     /** The connection the product comes from. */
     store_id: string;
@@ -208,7 +208,7 @@ export type ProductsListResponse = {
     stock: number;
     /** The match linking this product to the same product in other stores (GET /v1/matches), or null. */
     match_id: string | null;
-    /** Only with view=full: the fields an update can also set. For Shopify, WooCommerce and PrestaShop stores; null until the store's next import. Null for eBay, where reading them costs a call per listing: preview an update to see a listing's content, before and after. Null for the other platforms, whose content Meito does not change. */
+    /** Only with view=full: the fields an update can also set. For Shopify, WooCommerce and PrestaShop stores; null until the store's next import. Null for eBay, where reading them costs a call per listing: preview an update to see a listing's content, before and after. Null for the other platforms. */
     details?: {
       /** As the store holds it, usually HTML: show it as text, never run it. Empty when the product has none. */
       description: string;
@@ -255,7 +255,7 @@ export type OrdersListResponse = {
   mode: "test" | "live";
   /** Newest first, all stores together. */
   data: {
-    /** Meito's ID for this order. */
+    /** The order's ID in this API. */
     id: string;
     store_id: string;
     platform: "sandbox" | "shopify" | "prestashop" | "woocommerce" | "ebay" | "etsy" | "amazon" | "tiktok_shop";
@@ -282,7 +282,7 @@ export type OrdersListResponse = {
     /** Whether the items' prices, the shipping and the discounts have tax in them. Always false on WooCommerce and PrestaShop, which keep them without tax, and on eBay, where tax_minor is only the tax eBay adds to the seller's price. */
     tax_included: boolean;
     items: {
-      /** The product in GET /v1/products, or null when Meito's copy of the store does not have it (a deleted product, or an item typed in by hand). */
+      /** The product in GET /v1/products, or null when it is not there (a deleted product, or an item typed in by hand). */
       product_id: string | null;
       /** The platform's own ID of the product or variant, as external_id in GET /v1/products; null when it has none. */
       external_id: string | null;
@@ -302,7 +302,7 @@ export type OrdersListResponse = {
   /** Stores you asked for whose orders are missing here, all or some. Empty when every store answered. */
   stores_left_out: {
     store_id: string;
-    /** platform_unsupported: Meito reads no orders on this platform yet. permission_missing: the store has not given Meito access to its orders. needs_reconnect: the store must be connected again. unavailable: it did not answer in time, or not with orders; ask again. orders_unreadable: the store's other orders are here, but Meito cannot show some, such as ones in a plugin's own currency. */
+    /** platform_unsupported: this platform's orders cannot be read yet. permission_missing: the store has not given access to its orders. needs_reconnect: the store must be connected again. unavailable: it did not answer in time, or not with orders; ask again. orders_unreadable: the store's other orders are here, but some cannot be shown, such as ones in a plugin's own currency. */
     code: "platform_unsupported" | "permission_missing" | "needs_reconnect" | "unavailable" | "orders_unreadable";
     reason: string;
   }[];
@@ -324,7 +324,7 @@ export type OrdersSimulateParams = {
 
 /** Response of `POST /v1/orders/simulate`. */
 export type OrdersSimulateResponse = {
-  /** Meito's ID for this order. */
+  /** The order's ID in this API. */
   id: string;
   store_id: string;
   platform: "sandbox" | "shopify" | "prestashop" | "woocommerce" | "ebay" | "etsy" | "amazon" | "tiktok_shop";
@@ -351,7 +351,7 @@ export type OrdersSimulateResponse = {
   /** Whether the items' prices, the shipping and the discounts have tax in them. Always false on WooCommerce and PrestaShop, which keep them without tax, and on eBay, where tax_minor is only the tax eBay adds to the seller's price. */
   tax_included: boolean;
   items: {
-    /** The product in GET /v1/products, or null when Meito's copy of the store does not have it (a deleted product, or an item typed in by hand). */
+    /** The product in GET /v1/products, or null when it is not there (a deleted product, or an item typed in by hand). */
     product_id: string | null;
     /** The platform's own ID of the product or variant, as external_id in GET /v1/products; null when it has none. */
     external_id: string | null;
@@ -402,7 +402,7 @@ export type FeedsReadResponse = {
   }[];
   /** Products of this page that the feed's own rules leave out (GET /v1/feeds/rules). */
   left_out_by_rules: number;
-  /** When Meito last finished reading the store, which is what the feed shows; null for a sandbox store or before the first import. */
+  /** When the store was last read, which is what the feed shows; null for a sandbox store or before the first import. */
   last_imported_at: string | null;
   /** Things to check before uploading the file, such as how the platform's prices relate to the product page. Empty when there are none. */
   notices: string[];
@@ -494,7 +494,7 @@ export type FeedsCheckResponse = {
       fix: string;
     }[];
   }[];
-  /** When Meito last finished reading the store, which is what was checked; null for a sandbox store or before the first import. */
+  /** When the store was last read, which is what was checked; null for a sandbox store or before the first import. */
   last_imported_at: string | null;
   /** Things about the whole feed to check. Empty when there are none. */
   notices: string[];
@@ -824,7 +824,7 @@ export type RulesPreviewResponse = {
   preview: {
     /** Products of the store the preview ran on. */
     products_checked: number;
-    /** Whether that was the whole store. It is not while Meito still reads a new store, or when a very large one is cut short: the numbers are of the products checked. */
+    /** Whether that was the whole store. It is not while a new store is still being read, or when a very large one is cut short: the numbers are of the products checked. */
     complete: boolean;
     in_feed_before: number;
     in_feed_after: number;
@@ -952,7 +952,7 @@ export type RulesApplyResponse = {
   preview: {
     /** Products of the store the preview ran on. */
     products_checked: number;
-    /** Whether that was the whole store. It is not while Meito still reads a new store, or when a very large one is cut short: the numbers are of the products checked. */
+    /** Whether that was the whole store. It is not while a new store is still being read, or when a very large one is cut short: the numbers are of the products checked. */
     complete: boolean;
     in_feed_before: number;
     in_feed_after: number;
@@ -1080,7 +1080,7 @@ export type RulesUndoResponse = {
   preview: {
     /** Products of the store the preview ran on. */
     products_checked: number;
-    /** Whether that was the whole store. It is not while Meito still reads a new store, or when a very large one is cut short: the numbers are of the products checked. */
+    /** Whether that was the whole store. It is not while a new store is still being read, or when a very large one is cut short: the numbers are of the products checked. */
     complete: boolean;
     in_feed_before: number;
     in_feed_after: number;
@@ -1131,7 +1131,7 @@ export type MatchesProposalsResponse = {
   /** test calls the sandbox; live calls your connected stores. */
   mode: "test" | "live";
   data: {
-    /** Why Meito proposes it, tried in this order: the same SKU (trimmed, case ignored), the same barcode (as a GTIN: a UPC-A and the EAN-13 it becomes agree), or similar titles. */
+    /** Why it is proposed, tried in this order: the same SKU (trimmed, case ignored), the same barcode (as a GTIN: a UPC-A and the EAN-13 it becomes agree), or similar titles. */
     reason: "sku" | "barcode" | "title";
     /** 1 for the same SKU or barcode; the share of title words in common for similar titles. */
     score: number;
@@ -1139,7 +1139,7 @@ export type MatchesProposalsResponse = {
     match_id: string | null;
     /** The products not yet matched that this proposal is about. */
     products: {
-      /** Meito's ID for this product in the catalog copy. */
+      /** The product's ID in this API: use it in every call. */
       id: string;
       /** The connection the product comes from. */
       store_id: string;
@@ -1158,7 +1158,7 @@ export type MatchesProposalsResponse = {
       stock: number;
       /** The match linking this product to the same product in other stores (GET /v1/matches), or null. */
       match_id: string | null;
-      /** Only with view=full: the fields an update can also set. For Shopify, WooCommerce and PrestaShop stores; null until the store's next import. Null for eBay, where reading them costs a call per listing: preview an update to see a listing's content, before and after. Null for the other platforms, whose content Meito does not change. */
+      /** Only with view=full: the fields an update can also set. For Shopify, WooCommerce and PrestaShop stores; null until the store's next import. Null for eBay, where reading them costs a call per listing: preview an update to see a listing's content, before and after. Null for the other platforms. */
       details?: {
         /** As the store holds it, usually HTML: show it as text, never run it. Empty when the product has none. */
         description: string;
@@ -1213,7 +1213,7 @@ export type MatchesConfirmResponse = {
     created_at: string;
     /** The product's listing in each store it is matched in, one per store. */
     listings: {
-      /** Meito's ID for this product in the catalog copy. */
+      /** The product's ID in this API: use it in every call. */
       id: string;
       /** The connection the product comes from. */
       store_id: string;
@@ -1232,7 +1232,7 @@ export type MatchesConfirmResponse = {
       stock: number;
       /** The match linking this product to the same product in other stores (GET /v1/matches), or null. */
       match_id: string | null;
-      /** Only with view=full: the fields an update can also set. For Shopify, WooCommerce and PrestaShop stores; null until the store's next import. Null for eBay, where reading them costs a call per listing: preview an update to see a listing's content, before and after. Null for the other platforms, whose content Meito does not change. */
+      /** Only with view=full: the fields an update can also set. For Shopify, WooCommerce and PrestaShop stores; null until the store's next import. Null for eBay, where reading them costs a call per listing: preview an update to see a listing's content, before and after. Null for the other platforms. */
       details?: {
         /** As the store holds it, usually HTML: show it as text, never run it. Empty when the product has none. */
         description: string;
@@ -1272,7 +1272,7 @@ export type MatchesListResponse = {
     created_at: string;
     /** The product's listing in each store it is matched in, one per store. */
     listings: {
-      /** Meito's ID for this product in the catalog copy. */
+      /** The product's ID in this API: use it in every call. */
       id: string;
       /** The connection the product comes from. */
       store_id: string;
@@ -1291,7 +1291,7 @@ export type MatchesListResponse = {
       stock: number;
       /** The match linking this product to the same product in other stores (GET /v1/matches), or null. */
       match_id: string | null;
-      /** Only with view=full: the fields an update can also set. For Shopify, WooCommerce and PrestaShop stores; null until the store's next import. Null for eBay, where reading them costs a call per listing: preview an update to see a listing's content, before and after. Null for the other platforms, whose content Meito does not change. */
+      /** Only with view=full: the fields an update can also set. For Shopify, WooCommerce and PrestaShop stores; null until the store's next import. Null for eBay, where reading them costs a call per listing: preview an update to see a listing's content, before and after. Null for the other platforms. */
       details?: {
         /** As the store holds it, usually HTML: show it as text, never run it. Empty when the product has none. */
         description: string;
@@ -1350,9 +1350,9 @@ export type SyncsListResponse = {
   mode: "test" | "live";
   data: {
     match_id: string;
-    /** on: the stores follow each other. stopped: Meito writes nothing for this match until it is started again. */
+    /** on: the stores follow each other. stopped: nothing is written for this match until it is started again. */
     status: "on" | "stopped";
-    /** The stock the stores last agreed on, as Meito worked it out. */
+    /** The stock the stores last agreed on. */
     stock: number;
     /** The stores it keeps in step. */
     stores: {
@@ -1361,7 +1361,7 @@ export type SyncsListResponse = {
       /** What the store held at the last round. */
       stock: number;
     }[];
-    /** Why it stopped. While it is on: what the last round failed with; Meito tries again, and stops after an hour (calls_used_up only waits). Null when all is well. */
+    /** Why it stopped. While it is on: what the last try failed with; it is tried again, and stops after an hour (calls_used_up only waits). Null when all is well. */
     problem: {
       code: "switched_off" | "match_changed" | "stocks_differ" | "stores_disagree" | "oversold" | "listing_gone" | "listing_ended" | "stock_not_tracked" | "platform_not_supported" | "store_needs_reconnect" | "store_unreachable" | "calls_used_up" | "store_refused" | "write_unconfirmed" | "echo" | "undone";
       message: string;
@@ -1370,7 +1370,7 @@ export type SyncsListResponse = {
       at: string;
     } | null;
     started_at: string;
-    /** When Meito last found or brought every store to one stock. */
+    /** When every store last held the same stock. */
     last_synced_at: string | null;
   }[];
   /** Pass as cursor for the next page; null on the last page. */
@@ -1391,9 +1391,9 @@ export type SyncsStartResponse = {
   /** The matches now in sync. */
   data: {
     match_id: string;
-    /** on: the stores follow each other. stopped: Meito writes nothing for this match until it is started again. */
+    /** on: the stores follow each other. stopped: nothing is written for this match until it is started again. */
     status: "on" | "stopped";
-    /** The stock the stores last agreed on, as Meito worked it out. */
+    /** The stock the stores last agreed on. */
     stock: number;
     /** The stores it keeps in step. */
     stores: {
@@ -1402,7 +1402,7 @@ export type SyncsStartResponse = {
       /** What the store held at the last round. */
       stock: number;
     }[];
-    /** Why it stopped. While it is on: what the last round failed with; Meito tries again, and stops after an hour (calls_used_up only waits). Null when all is well. */
+    /** Why it stopped. While it is on: what the last try failed with; it is tried again, and stops after an hour (calls_used_up only waits). Null when all is well. */
     problem: {
       code: "switched_off" | "match_changed" | "stocks_differ" | "stores_disagree" | "oversold" | "listing_gone" | "listing_ended" | "stock_not_tracked" | "platform_not_supported" | "store_needs_reconnect" | "store_unreachable" | "calls_used_up" | "store_refused" | "write_unconfirmed" | "echo" | "undone";
       message: string;
@@ -1411,7 +1411,7 @@ export type SyncsStartResponse = {
       at: string;
     } | null;
     started_at: string;
-    /** When Meito last found or brought every store to one stock. */
+    /** When every store last held the same stock. */
     last_synced_at: string | null;
   }[];
   /** The matches that did not start, each with why. */
@@ -1420,7 +1420,7 @@ export type SyncsStartResponse = {
     code: "match_not_found" | "switched_off" | "match_changed" | "stocks_differ" | "stores_disagree" | "oversold" | "listing_gone" | "listing_ended" | "stock_not_tracked" | "platform_not_supported" | "store_needs_reconnect" | "store_unreachable" | "calls_used_up" | "store_refused" | "write_unconfirmed" | "echo" | "undone";
     message: string;
     store_id: string | null;
-    /** What each store holds now, when Meito could read them all. */
+    /** What each store holds now, when all could be read. */
     stores: {
       store_id: string;
       product_id: string;
@@ -1463,7 +1463,7 @@ export type StoresSettingsResponse = {
     /** Pass it as that kind's id in a create item. */
     id: string;
     name: string;
-    /** Meito uses it when a create names none of this kind: the store has only this one. */
+    /** Used when a create names none of this kind: the store has only this one. */
     default: boolean;
   }[];
   /** A next step. */
@@ -1572,7 +1572,7 @@ export type ChangesPreviewParams = {
       price_minor: number;
       /** Sellable quantity. */
       stock: number;
-      /** Copy photos and description from this product (an id from GET /v1/products, any store of this key's mode): Meito reads them live from its store while previewing. Photos and a description given here win. */
+      /** Copy photos and description from this product (an id from GET /v1/products, any store of this key's mode), read live from its store. Shopify, WooCommerce and PrestaShop creates take only the description. Photos and a description given here win. */
       from_product_id?: string;
       /** The listing's photos, first one shown first. eBay, Etsy, TikTok Shop and a new product on Amazon need at least one: send them here or use from_product_id. Not sent to Shopify, WooCommerce or PrestaShop yet. */
       photos?: string[];
@@ -1654,7 +1654,7 @@ export type ChangesPreviewParams = {
 /** Response of `POST /v1/changes`. */
 export type ChangesPreviewResponse = {
   id: string;
-  /** The change's page on Meito's dashboard, to hand to the user: there they see every item and warning, and apply or undo the change themselves. It opens only for someone signed in to this workspace. */
+  /** The change's page, to hand to the user: there they see every item and warning, and can apply or undo it. It opens only for someone signed in to this workspace. */
   url: string;
   /** test calls the sandbox; live calls your connected stores. */
   mode: "test" | "live";
@@ -1719,7 +1719,7 @@ export type ChangesPreviewResponse = {
       brand?: string | null;
       barcode?: string | null;
     };
-    /** For create: the listing as Meito will write it, with copied photos and the settings it chose. Null for the other actions. */
+    /** For create: the listing as it will be written, with copied photos and the settings used. Null for the other actions. */
     listing: {
       sku: string;
       barcode: string | null;
@@ -1735,7 +1735,7 @@ export type ChangesPreviewResponse = {
         /** Its values; most attributes take one. */
         values: string[];
       }[];
-      /** The store settings the listing gets (eBay condition and business policies, Etsy profiles, a TikTok Shop warehouse, the Amazon product an offer goes on), including those Meito chose. */
+      /** The store settings the listing gets (eBay condition and business policies, Etsy profiles, a TikTok Shop warehouse, the Amazon product an offer goes on), including the defaults used. */
       settings: {
         /** As in GET /v1/stores/settings. */
         kind: string;
@@ -1782,7 +1782,7 @@ export type ChangesListResponse = {
   /** Newest first. */
   data: {
     id: string;
-    /** The change's page on Meito's dashboard, to hand to the user: there they see every item and warning, and apply or undo the change themselves. It opens only for someone signed in to this workspace. */
+    /** The change's page, to hand to the user: there they see every item and warning, and can apply or undo it. It opens only for someone signed in to this workspace. */
     url: string;
     /** test calls the sandbox; live calls your connected stores. */
     mode: "test" | "live";
@@ -1847,7 +1847,7 @@ export type ChangesListResponse = {
         brand?: string | null;
         barcode?: string | null;
       };
-      /** For create: the listing as Meito will write it, with copied photos and the settings it chose. Null for the other actions. */
+      /** For create: the listing as it will be written, with copied photos and the settings used. Null for the other actions. */
       listing: {
         sku: string;
         barcode: string | null;
@@ -1863,7 +1863,7 @@ export type ChangesListResponse = {
           /** Its values; most attributes take one. */
           values: string[];
         }[];
-        /** The store settings the listing gets (eBay condition and business policies, Etsy profiles, a TikTok Shop warehouse, the Amazon product an offer goes on), including those Meito chose. */
+        /** The store settings the listing gets (eBay condition and business policies, Etsy profiles, a TikTok Shop warehouse, the Amazon product an offer goes on), including the defaults used. */
         settings: {
           /** As in GET /v1/stores/settings. */
           kind: string;
@@ -1905,7 +1905,7 @@ export type ChangesApplyParams = {
 /** Response of `POST /v1/changes/apply`. */
 export type ChangesApplyResponse = {
   id: string;
-  /** The change's page on Meito's dashboard, to hand to the user: there they see every item and warning, and apply or undo the change themselves. It opens only for someone signed in to this workspace. */
+  /** The change's page, to hand to the user: there they see every item and warning, and can apply or undo it. It opens only for someone signed in to this workspace. */
   url: string;
   /** test calls the sandbox; live calls your connected stores. */
   mode: "test" | "live";
@@ -1970,7 +1970,7 @@ export type ChangesApplyResponse = {
       brand?: string | null;
       barcode?: string | null;
     };
-    /** For create: the listing as Meito will write it, with copied photos and the settings it chose. Null for the other actions. */
+    /** For create: the listing as it will be written, with copied photos and the settings used. Null for the other actions. */
     listing: {
       sku: string;
       barcode: string | null;
@@ -1986,7 +1986,7 @@ export type ChangesApplyResponse = {
         /** Its values; most attributes take one. */
         values: string[];
       }[];
-      /** The store settings the listing gets (eBay condition and business policies, Etsy profiles, a TikTok Shop warehouse, the Amazon product an offer goes on), including those Meito chose. */
+      /** The store settings the listing gets (eBay condition and business policies, Etsy profiles, a TikTok Shop warehouse, the Amazon product an offer goes on), including the defaults used. */
       settings: {
         /** As in GET /v1/stores/settings. */
         kind: string;
@@ -2023,7 +2023,7 @@ export type ChangesUndoParams = {
 /** Response of `POST /v1/changes/undo`. */
 export type ChangesUndoResponse = {
   id: string;
-  /** The change's page on Meito's dashboard, to hand to the user: there they see every item and warning, and apply or undo the change themselves. It opens only for someone signed in to this workspace. */
+  /** The change's page, to hand to the user: there they see every item and warning, and can apply or undo it. It opens only for someone signed in to this workspace. */
   url: string;
   /** test calls the sandbox; live calls your connected stores. */
   mode: "test" | "live";
@@ -2088,7 +2088,7 @@ export type ChangesUndoResponse = {
       brand?: string | null;
       barcode?: string | null;
     };
-    /** For create: the listing as Meito will write it, with copied photos and the settings it chose. Null for the other actions. */
+    /** For create: the listing as it will be written, with copied photos and the settings used. Null for the other actions. */
     listing: {
       sku: string;
       barcode: string | null;
@@ -2104,7 +2104,7 @@ export type ChangesUndoResponse = {
         /** Its values; most attributes take one. */
         values: string[];
       }[];
-      /** The store settings the listing gets (eBay condition and business policies, Etsy profiles, a TikTok Shop warehouse, the Amazon product an offer goes on), including those Meito chose. */
+      /** The store settings the listing gets (eBay condition and business policies, Etsy profiles, a TikTok Shop warehouse, the Amazon product an offer goes on), including the defaults used. */
       settings: {
         /** As in GET /v1/stores/settings. */
         kind: string;
@@ -2183,7 +2183,7 @@ export type BillingReadParams = {
 export type BillingReadResponse = {
   /** test calls the sandbox; live calls your connected stores. */
   mode: "test" | "live";
-  /** not_started: Meito charges nobody yet. free: up to 2 charged stores and no card. active: a card is on file. payment_failed: the last bill could not be paid. card_needed: more than 2 charged stores and no card. paused: that lasted over 7 days, so live calls answer 402 until it is solved; this one still works. */
+  /** not_started: nobody is charged yet. free: up to 2 charged stores and no card. active: a card is on file. payment_failed: the last bill could not be paid. card_needed: more than 2 charged stores and no card. paused: that lasted over 7 days, so live calls answer 402 until it is solved; this one still works. */
   status: "not_started" | "free" | "active" | "payment_failed" | "card_needed" | "paused";
   /** When live calls stop working unless the problem is solved; null when nothing is wrong or the workspace is already paused. */
   pauses_at: string | null;
@@ -2233,7 +2233,7 @@ export type WebhooksListResponse = {
     id: string;
     /** test calls the sandbox; live calls your connected stores. */
     mode: "test" | "live";
-    /** Where Meito posts the events. */
+    /** Where the events are sent. */
     url: string;
     /** The events it receives: all of them. */
     events: Array<"product.changed" | "stock.changed" | "order.created" | "change.applied" | "change.failed" | "sync.stopped">;
@@ -2244,7 +2244,7 @@ export type WebhooksListResponse = {
     /** The latest delivery that failed, even if a later one worked; null when none has. */
     last_failure: {
       at: string;
-      /** http_ and the status your server answered (http_500), or timeout, unreachable, redirect (Meito does not follow redirects) or address_refused (the name now leads to a private network). */
+      /** http_ and the status your server answered (http_500), or timeout, unreachable, redirect (redirects are not followed) or address_refused (the name now leads to a private network). */
       reason: string;
     } | null;
   }[];
@@ -2261,7 +2261,7 @@ export type WebhooksCreateResponse = {
   id: string;
   /** test calls the sandbox; live calls your connected stores. */
   mode: "test" | "live";
-  /** Where Meito posts the events. */
+  /** Where the events are sent. */
   url: string;
   /** The events it receives: all of them. */
   events: Array<"product.changed" | "stock.changed" | "order.created" | "change.applied" | "change.failed" | "sync.stopped">;
@@ -2272,7 +2272,7 @@ export type WebhooksCreateResponse = {
   /** The latest delivery that failed, even if a later one worked; null when none has. */
   last_failure: {
     at: string;
-    /** http_ and the status your server answered (http_500), or timeout, unreachable, redirect (Meito does not follow redirects) or address_refused (the name now leads to a private network). */
+    /** http_ and the status your server answered (http_500), or timeout, unreachable, redirect (redirects are not followed) or address_refused (the name now leads to a private network). */
     reason: string;
   } | null;
   /** Signs every delivery (whsec_…). Shown only now: store it with your server's secrets. */
@@ -2542,7 +2542,7 @@ export function createResources(transport: Transport) {
       /**
        * List stores (`GET /v1/stores`).
        *
-       * A test key lists the sandbox's fake stores. A live key lists the workspace's connected stores that currently work; see GET /v1/connections for every connection and its status. client_ref keeps only one client's stores.
+       * The connected stores that work now. client_ref keeps only one client's stores. GET /v1/connections also shows the ones that need reconnecting. A test key lists the sandbox's fake stores.
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 400: The request is invalid. See invalid_fields.
@@ -2558,7 +2558,7 @@ export function createResources(transport: Transport) {
       /**
        * List a store's listing settings (`GET /v1/stores/settings`).
        *
-       * The settings a new listing takes from the store: eBay business policies (shipping, payment, return) and locations; Etsy shipping profiles, processing profiles and return policies; TikTok Shop warehouses, manufacturers and responsible persons. A create that names none of a kind uses the one marked default; when a store has several and none is default, the create must name one. Empty for Shopify, WooCommerce, PrestaShop and Amazon.
+       * What a new listing can take from the store: eBay business policies and locations; Etsy shipping profiles, processing profiles and return policies; TikTok Shop warehouses, manufacturers and responsible persons. A create that names none of a kind uses the default; when there are several and no default, name one. Empty for the other platforms.
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 400: The request is invalid. See invalid_fields.
@@ -2577,7 +2577,7 @@ export function createResources(transport: Transport) {
       /**
        * List connections (`GET /v1/connections`).
        *
-       * A live key lists the stores connected to the workspace, with their status and catalog import. A test key lists the sandbox's fake stores, always connected. client_ref keeps only one client's stores. Connect your own Shopify, PrestaShop or WooCommerce store from the dashboard, or a client's with POST /v1/connect-links.
+       * Every connected store with its status and the state of its product import. client_ref keeps only one client's stores. Connect your own store on the dashboard, or a client's with POST /v1/connect-links. A test key lists the sandbox's fake stores.
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 400: The request is invalid. See invalid_fields.
@@ -2595,7 +2595,7 @@ export function createResources(transport: Transport) {
       /**
        * Create a connect link (`POST /v1/connect-links`).
        *
-       * Creates a link with which one of your clients connects their own store, without a Meito account. They see who is asking, pick a platform, approve Meito there and come back to your return_url; the store then appears in GET /v1/stores with your client_ref. The link connects one store, once, and never touches another client's stores. A test key's link opens a simulated approval and gives the client a fake store of their own.
+       * Creates a link your client opens to connect their own store, without an account. They pick a platform, approve and come back to your return_url. The store then appears in GET /v1/stores with your client_ref. One link connects one store. A test key's link opens a simulated approval.
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 400: The request is invalid. See invalid_fields.
@@ -2613,7 +2613,7 @@ export function createResources(transport: Transport) {
       /**
        * Read a connect link (`GET /v1/connect-links`).
        *
-       * Shows whether the client connected a store and which one. Check it when the client comes back: they can edit the address their browser opens, so do not trust the query parameters alone. Links are kept for 30 days after they expire.
+       * Whether the client connected a store, and which one. Check it when they come back: the address in their browser can be edited. Links are kept for 30 days after they expire.
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 400: The request is invalid. See invalid_fields.
@@ -2632,7 +2632,7 @@ export function createResources(transport: Transport) {
       /**
        * List products (`GET /v1/products`).
        *
-       * Products from Meito's catalog copy of your stores: title, price, stock, SKU, barcode, the platform's ID and the match linking it to other stores. view=full adds description, photos, categories, product type and brand, to find what is missing or wrong before changing it with POST /v1/changes. A live key reads the copy of the workspace's connected stores, filled by an import when a store is linked; a test key reads the sandbox's fake stores.
+       * Title, price, stock, SKU and barcode of each product, in the same shape for every platform. view=full adds description, photos, categories, product type and brand. Stores are read again at least once a day.
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 400: The request is invalid. See invalid_fields.
@@ -2651,7 +2651,7 @@ export function createResources(transport: Transport) {
       /**
        * List orders (`GET /v1/orders`).
        *
-       * Orders of your Shopify, WooCommerce, PrestaShop and eBay stores in one shape: items, totals, status and dates, each item with its product in GET /v1/products. They never carry the buyer's name, email, address or phone: Meito does not ask the store for them. Meito reads the orders from the stores while you wait and keeps no copy, so what you get is current. Newest first across stores, at most 20 stores at once: with more, pass store_id or client_ref. Shopify stores have to let Meito read their orders, which Meito's Shopify app does not ask for yet: until then they are in stores_left_out as permission_missing. Shopify gives apps the last 60 days of orders, eBay the last 90. A PrestaShop store's key has to allow View on orders, order_details, order_states and order_slip; until it does, the store is in stores_left_out as permission_missing. eBay limits the calls all Meito users make together, so an eBay store can be unavailable until the next day once it has used its share. Etsy, Amazon and TikTok Shop stores are named in stores_left_out. New orders also arrive as the webhook event order.created. A test key reads made-up orders.
+       * Orders with their items, totals, status and dates, newest first across stores. They never include the buyer's name, email, address or phone. Works with WooCommerce, PrestaShop and eBay (the last 90 days). Read live from the store, at most 20 stores at once: with more, pass store_id or client_ref. A store that could not be read is in stores_left_out with the reason, such as permission_missing for Shopify, which does not work yet. To hear of new orders, use the webhook event order.created.
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 400: The request is invalid. See invalid_fields.
@@ -2668,7 +2668,7 @@ export function createResources(transport: Transport) {
       /**
        * Place a test order (`POST /v1/orders/simulate`).
        *
-       * Sells a product in a sandbox store, as a buyer would: the order appears in GET /v1/orders, the stock goes down, and order.created and stock.changed go to your test webhook address. Test keys only; it never touches a real store.
+       * Sells a product in a sandbox store: the order appears in GET /v1/orders, the stock goes down, and your test webhook gets order.created and stock.changed. Test keys only.
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 400: The request is invalid. See invalid_fields.
@@ -2690,7 +2690,7 @@ export function createResources(transport: Transport) {
       /**
        * Export a catalog feed (`GET /v1/feeds`).
        *
-       * One store's products as a catalog feed for Meta, TikTok, Pinterest or Google, a page at a time, to upload in the channel's catalog manager. To give the channel one address it fetches by itself, create a feed link with POST /v1/feeds instead. Columns: id (sku_id for TikTok), title, description, availability (in stock or out of stock), condition (always new), price (19.99 EUR), link, image_link, brand, item_group_id (the product a variant belongs to), gtin (the barcode, when it is all digits) and product_type (the merchant's own category, levels joined with ' > '). Google's file is tab-separated, says in_stock or out_of_stock, and adds mpn, identifier_exists, google_product_category, item_group_title, variant_option, color, size, gender, age_group, material and pattern. Built from Meito's catalog copy as of the store's last import, which Meito refreshes daily: a description falls back to the title and a brand to the store's name (not for Google), and a product shoppers cannot see, or without an image or a price, is left out and listed in skipped. The feed's rules (POST /v1/feeds/rules) are followed. Shopify, WooCommerce and PrestaShop stores only: eBay and Etsy listings cannot be exported (their API terms).
+       * One store's products as a feed file, a page at a time, to upload yourself. For a link the channel fetches by itself, use POST /v1/feeds. Columns: id (sku_id for TikTok), title, description, availability, condition, price (19.99 EUR), link, image_link, brand, item_group_id, gtin and product_type. Google's file is tab-separated and adds mpn, identifier_exists, google_product_category, item_group_title, variant_option, color, size, gender, age_group, material and pattern. Products without a public page, an image or a price are left out and listed in skipped. Shopify, WooCommerce and PrestaShop stores only.
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 400: The request is invalid. See invalid_fields.
@@ -2707,7 +2707,7 @@ export function createResources(transport: Transport) {
       /**
        * Create a feed link (`POST /v1/feeds`).
        *
-       * Creates an address that a channel fetches by itself: the store's whole catalog as one file for Meta, TikTok, Pinterest or Google (CSV, tab-separated for Google). Paste it as a scheduled feed in the channel's catalog manager, or as a product source in Google Merchant Center. Meito builds the file again after each time it reads the store, at least once a day, and after each change you apply through Meito; if a refresh fails, the last good file stays. A store has one link per channel. Check the products first with GET /v1/feeds/check. eBay and Etsy listings cannot be exported (their API terms).
+       * Creates a link with the store's products that Google, Meta, TikTok or Pinterest fetches by itself. Paste url once in the channel, as a scheduled feed or, for Google, as a product source in Merchant Center. It is rebuilt every day and after each change you apply. One link per store and channel. Shopify, WooCommerce and PrestaShop stores only.
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 400: The request is invalid. See invalid_fields.
@@ -2726,7 +2726,7 @@ export function createResources(transport: Transport) {
       /**
        * Check a catalog feed (`GET /v1/feeds/check`).
        *
-       * Lists the products of a store that a channel would refuse or limit, before you give it the feed: which field, why, and how to fix it. It checks Meito's copy of the store against the channel's published rules; it does not open images or product pages, so an image that is too small, or a price that differs from the page, shows only in the channel. No feed link is needed.
+       * The products a channel would refuse or limit: which field, why, and how to fix it. You can check before you create a feed. It does not open images or product pages, so an image that is too small, or a price that differs from the page, shows only in the channel.
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 400: The request is invalid. See invalid_fields.
@@ -2743,7 +2743,7 @@ export function createResources(transport: Transport) {
       /**
        * List feed links (`GET /v1/feeds/links`).
        *
-       * The feed links of this workspace, in the key's mode, each with its address, when its file was last built and last fetched, how many products are in it, and whether its last refresh worked.
+       * Each feed link with its address, when it was last built and fetched, how many products are in it, and whether the last build worked.
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 400: The request is invalid. See invalid_fields.
@@ -2759,7 +2759,7 @@ export function createResources(transport: Transport) {
       /**
        * Delete a feed link (`POST /v1/feeds/delete`).
        *
-       * The address stops working at once and its file is deleted. To replace an address that leaked, delete the link and create it again: the new one has another address, which you then paste in the channel. The channel keeps the products it already has until you change its feed there.
+       * Stops the address at once. To replace one that leaked, delete it, create it again and paste the new address in the channel. The channel keeps the products it has until you change its feed there.
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 400: The request is invalid. See invalid_fields.
@@ -2780,7 +2780,7 @@ export function createResources(transport: Transport) {
       /**
        * Read a feed's rules (`GET /v1/feeds/rules`).
        *
-       * The rules and hand-edited products that one store's feed for one channel follows now, and the last changes to them.
+       * The rules and edited products one store's feed for one channel follows now, and the last changes to them.
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 400: The request is invalid. See invalid_fields.
@@ -2797,7 +2797,7 @@ export function createResources(transport: Transport) {
       /**
        * Preview feed rules (`POST /v1/feeds/rules`).
        *
-       * Changes what one store's feed for one channel says, without touching the store: leave products out by a condition, rewrite the title, description, brand or product_type from a template, or set one product's values by hand. For Google, rules and edits also set google_product_category, mpn, identifier_exists, color, size, gender and age_group. This call changes nothing yet: it runs the rules on the store's products and answers how many change, with examples before and after. Show that to the user, then apply it with POST /v1/feeds/rules/apply within an hour. Rules run the same way every time the feed is built, new products included. When the whole store was checked, a product_id that is not in it is refused (product_not_found).
+       * Changes what one channel sees, without touching the store: leave products out, rewrite the title, description, brand or product_type, or edit one product by hand. For Google you can also set google_product_category, mpn, identifier_exists, color, size, gender and age_group. Nothing changes yet: the answer counts the products that would change, with examples. Show it to the user, then apply it with POST /v1/feeds/rules/apply within an hour.
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 400: The request is invalid. See invalid_fields.
@@ -2816,7 +2816,7 @@ export function createResources(transport: Transport) {
       /**
        * Apply feed rules (`POST /v1/feeds/rules/apply`).
        *
-       * Makes a previewed change the feed's rules. GET /v1/feeds and GET /v1/feeds/check follow it at once, and a feed link's file is built again now, or within half an hour for a very large store; when the rules leave no product, the link keeps its last file. The channel sees it the next time it fetches the link. The store is not written to. Refused when the feed's rules changed after the preview.
+       * Makes previewed rules the feed's rules. The feed link is rebuilt at once, or within half an hour for a very large store, and the channel sees it at its next fetch. The store is not changed. Refused when the rules changed after the preview.
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 400: The request is invalid. See invalid_fields.
@@ -2835,7 +2835,7 @@ export function createResources(transport: Transport) {
       /**
        * Undo feed rules (`POST /v1/feeds/rules/undo`).
        *
-       * Previews going back to the rules and hand edits the feed had before an applied change; apply the answer with POST /v1/feeds/rules/apply. Only what the feed follows now can be undone: undo newer changes first.
+       * Previews going back to the rules from before an applied change. Apply the answer with POST /v1/feeds/rules/apply. Undo the newest change first.
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 400: The request is invalid. See invalid_fields.
@@ -2856,7 +2856,7 @@ export function createResources(transport: Transport) {
       /**
        * Propose matches (`GET /v1/matches/proposals`).
        *
-       * Products that look like the same product in different stores, among those not yet matched: first by SKU, then by barcode, then by similar titles, so products without a SKU (common on Etsy) are still found. Meito never links them by itself: confirm a proposal by sending its confirm entry to POST /v1/matches. An ambiguous proposal has more than one product in a store; choose one per store first.
+       * Products that look the same in different stores: by SKU, then barcode, then similar titles. Nothing is linked until you send a proposal's confirm entry to POST /v1/matches. An ambiguous proposal has more than one product in a store: choose one per store first.
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 400: The request is invalid. See invalid_fields.
@@ -2873,7 +2873,7 @@ export function createResources(transport: Transport) {
       /**
        * Confirm matches (`POST /v1/matches`).
        *
-       * Link the same product across stores, one product per store: a new match, or more stores for an existing one (match_id). Confirm many at once; all are saved or none. Confirming products that are already matched together changes nothing and returns their match.
+       * Links the same product across stores, one product per store. Send match_id to add stores to an existing match. Confirm many at once: all are saved or none.
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 400: The request is invalid. See invalid_fields.
@@ -2892,7 +2892,7 @@ export function createResources(transport: Transport) {
       /**
        * List matches (`GET /v1/matches`).
        *
-       * Confirmed matches: each product with its listing in every store it is matched in, and the stores where it is not listed yet.
+       * Each linked product with its listing in every store, and the stores where it is not listed yet.
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 400: The request is invalid. See invalid_fields.
@@ -2908,7 +2908,7 @@ export function createResources(transport: Transport) {
       /**
        * Unlink products (`POST /v1/matches/unlink`).
        *
-       * Take products out of their matches, for a match that was wrong. A match left with a single product ends. Products in no match are reported and left alone.
+       * Takes products out of their matches. A match left with one product ends.
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 400: The request is invalid. See invalid_fields.
@@ -2928,7 +2928,7 @@ export function createResources(transport: Transport) {
       /**
        * List stock syncs (`GET /v1/stock-syncs`).
        *
-       * The matches whose stock Meito keeps in step, those on and those that stopped, with the reason. Each write a sync makes is an ordinary change with requested_via sync: read them with GET /v1/changes.
+       * The products kept in sync and those that stopped, with the reason. Each stock update is a change with requested_via sync in GET /v1/changes.
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 400: The request is invalid. See invalid_fields.
@@ -2944,7 +2944,7 @@ export function createResources(transport: Transport) {
       /**
        * Start stock sync (`POST /v1/stock-syncs`).
        *
-       * From now on, when the stock of a matched product changes in one store, Meito writes the same change to the others without asking, until you stop it. Get the user's agreement first. Every store must hold the same stock to start; one that differs is refused with each store's number, so set them equal with a change and start again. Sales in several stores at once are added up. Meito stops a match by itself, and says why, when it cannot tell the right number. Works on Shopify, WooCommerce, PrestaShop and eBay stores, and on every sandbox store. Shopify and WooCommerce tell Meito of a sale; Meito checks PrestaShop and eBay about every half hour, so a sale there takes that long to reach the others. It shortens the time in which two stores can sell the same last item; it cannot rule it out.
+       * Keeps a matched product's stock the same in its stores: a sale in one lowers it in the others. Stock is then written without asking each time, until you stop it, so get the user's agreement first. Every store must hold the same stock to start: one that differs is refused with each store's number. It stops by itself, and says why, when the right number is not clear. Works with Shopify, WooCommerce, PrestaShop and eBay. A sale in PrestaShop or eBay takes up to about half an hour to reach the others. Two stores can still sell the same last item in between.
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 400: The request is invalid. See invalid_fields.
@@ -2962,7 +2962,7 @@ export function createResources(transport: Transport) {
       /**
        * Stop stock sync (`POST /v1/stock-syncs/stop`).
        *
-       * Stop the matches you name, or all of them with stop_all true. No new write starts after this answers; one already on its way to a store may still land. The stock stays as it is in every store.
+       * Stops the matches you name, or all of them with stop_all true. A write already on its way may still land. The stock stays as it is.
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 400: The request is invalid. See invalid_fields.
@@ -2982,7 +2982,7 @@ export function createResources(transport: Transport) {
       /**
        * Find a category (`GET /v1/categories`).
        *
-       * Categories of a store that fit an item, for a create item's category_id (eBay, Etsy, Amazon, TikTok Shop) or an update's category_ids (Shopify, WooCommerce, PrestaShop, eBay). eBay and Amazon (whose categories are product types) suggest them from the words; on Etsy and TikTok Shop Meito matches the words against the platform's seller categories. On Shopify they come from its product taxonomy; on WooCommerce and PrestaShop they are the store's own. For a create, then read the category's attributes with GET /v1/categories/attributes; Shopify, WooCommerce and PrestaShop creates take no category.
+       * Finds a category for an item: for a create's category_id (eBay, Etsy, Amazon, TikTok Shop) or an update's category_ids (Shopify, WooCommerce, PrestaShop, eBay). For a create, then read what the category needs with GET /v1/categories/attributes. Shopify, WooCommerce and PrestaShop creates take no category.
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 400: The request is invalid. See invalid_fields.
@@ -2999,7 +2999,7 @@ export function createResources(transport: Transport) {
       /**
        * Read a category's attributes (`GET /v1/categories/attributes`).
        *
-       * What a listing in this category needs: its attributes (eBay item specifics, Etsy properties, Amazon product type attributes, TikTok Shop product attributes), required ones first, with the values they allow, and on eBay the conditions it allows. Send them in a create item's attributes and ebay.condition_id.
+       * What a listing in this category needs: its attributes, required ones first, with the values they allow, and on eBay the conditions. Send them in a create item's attributes and ebay.condition_id.
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 400: The request is invalid. See invalid_fields.
@@ -3018,7 +3018,7 @@ export function createResources(transport: Transport) {
       /**
        * Preview a change (`POST /v1/changes`).
        *
-       * Every write to a store starts here. Meito reads the listings from the live store and returns the change unapplied: each item's values before and after, warnings, and whether a price drop of more than 30% needs confirming. Nothing is written until POST /v1/changes/apply. Show the preview to the user before applying it, or give them its url, where they can apply it themselves. An update can also set a product's description, photos, category, product type, brand and barcode on Shopify, WooCommerce, PrestaShop and eBay (a product type only on Shopify); a field the store's platform cannot take is refused with field_not_supported. A test key changes the sandbox; a live key changes a connected Shopify, WooCommerce, PrestaShop (8.0 or later), eBay, Etsy, Amazon or TikTok Shop store. A create on eBay, Etsy, Amazon or TikTok Shop also needs a category (GET /v1/categories), the category's required attributes (GET /v1/categories/attributes), at least one photo and, on eBay, a condition, on Etsy who and when made, on TikTok Shop the package weight; an Amazon create that names an asin needs none of these. from_product_id copies photos and description from a product in another store, and the store's settings (GET /v1/stores/settings) are filled in when the store has one of a kind. The preview checks all of it with the store and lists every problem at once, and its listing shows what will be created.
+       * Every write to a store starts here: update, create, end or relist up to 250 products. The answer shows each item's values before and after, and warnings. Nothing is written until POST /v1/changes/apply. Show the preview to the user first, or give them its url to apply it themselves. A price drop of more than 30% must be confirmed when you apply. An update can also set description, photos, category, product type, brand and barcode on Shopify, WooCommerce, PrestaShop and eBay (product type only on Shopify). A create on eBay, Etsy, Amazon or TikTok Shop also needs a category (GET /v1/categories), its required attributes (GET /v1/categories/attributes), at least one photo and, on eBay, a condition, on Etsy who and when made, on TikTok Shop the package weight; an Amazon create that names an asin needs none of these. from_product_id copies photos and description from a product in another store (only the description to Shopify, WooCommerce and PrestaShop).
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 400: The request is invalid. See invalid_fields.
@@ -3037,7 +3037,7 @@ export function createResources(transport: Transport) {
       /**
        * List changes (`GET /v1/changes`).
        *
-       * The workspace's changes for this key's mode, newest first, with each item's result. Pass id for one change.
+       * Changes, newest first, with each item's result. Pass id for one change.
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 400: The request is invalid. See invalid_fields.
@@ -3054,7 +3054,7 @@ export function createResources(transport: Transport) {
       /**
        * Apply a change (`POST /v1/changes/apply`).
        *
-       * Applies a previewed change once the user has confirmed it. Meito reads the listings again first: if the store changed since the preview, nothing is written and the change becomes stale (preview again). A change of up to 50 items (10 when they set descriptions, photos, categories, product types, brands or barcodes) is applied in this request and each item's result is returned. A bigger one is applied in the background: the answer is the change with status applying and a job_id, the job starts within 30 minutes (Meito runs background work every 30 minutes) and writes at the store's rate limit, and GET /v1/jobs?id= shows its progress while GET /v1/changes?id= shows each item's result. A store applies one change at a time, so each change reads the store only after the one before it has written: while another change of the store is being applied (in a request, or in the background until its job ends), apply answers a retryable 409 store_busy and the preview stays valid. A change applies once; a retry with the same Idempotency-Key returns the first result. When the platform does not confirm a write, the answer is a retryable 503 change_outcome_unknown: the change keeps its store for a minute, since the platform may still run the write, then apply the same change again and Meito finishes it from what the store holds.
+       * Applies a previewed change, once the user has agreed. If the store changed since the preview, nothing is written and the change becomes stale: preview again. Up to 50 items (10 when they set descriptions, photos, categories, product types, brands or barcodes) are applied in this call. A bigger change runs in the background: the answer has status applying and a job_id, it starts within 30 minutes, and GET /v1/jobs?id= shows its progress. A store takes one change at a time: meanwhile you get a retryable 409 store_busy and the preview stays valid. After a 503 change_outcome_unknown, apply the same change again a minute later: it is finished, not repeated.
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 400: The request is invalid. See invalid_fields.
@@ -3073,7 +3073,7 @@ export function createResources(transport: Transport) {
       /**
        * Preview an undo (`POST /v1/changes/undo`).
        *
-       * Previews the reversal of an applied change as a new change, which POST /v1/changes/apply applies like any other. Only items the store still holds as the change left them are reversed; the others are listed in warnings as not_undone. Every field goes back to what the store held, photos included: a photo removed on WooCommerce stays in its media library, and undo puts it back from there. Undoing a created listing ends it (it is not deleted); undoing an end relists it.
+       * Previews putting back what an applied change did, as a new change you apply with POST /v1/changes/apply. Items edited since are left alone and listed in warnings as not_undone. Undoing a create ends the listing; undoing an end relists it.
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 400: The request is invalid. See invalid_fields.
@@ -3094,7 +3094,7 @@ export function createResources(transport: Transport) {
       /**
        * Read a job (`GET /v1/jobs`).
        *
-       * Progress of background work, such as a change of more than 50 items being applied (job_id on the change). Read it again every few seconds until its state is succeeded, failed or cancelled; each item's result is on the change, GET /v1/changes?id=. Jobs write at each store's rate limit, one job per store at a time, so two stores' jobs run side by side.
+       * Progress of a change running in the background (job_id on the change). Read it every few seconds until its state is succeeded, failed or cancelled. Each item's result is in GET /v1/changes?id=.
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 400: The request is invalid. See invalid_fields.
@@ -3113,7 +3113,7 @@ export function createResources(transport: Transport) {
       /**
        * Read the bill (`GET /v1/billing`).
        *
-       * What a month costs and which client each part belongs to, so an agency can pass it on. Stores are counted once a day while they are connected, and the month is charged when it ends. Shopify stores cost nothing for now. A test key answers with a made-up bill for the sandbox's stores.
+       * What the month costs and which client each part belongs to. Stores are counted once a day and the month is charged when it ends. Shopify stores cost nothing for now. A test key answers with a made-up bill.
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 400: The request is invalid. See invalid_fields.
@@ -3131,7 +3131,7 @@ export function createResources(transport: Transport) {
       /**
        * Read your webhook address (`GET /v1/webhooks`).
        *
-       * The address that receives this workspace's events, with when it last accepted one and its latest failure. A live key reads the one for your connected stores, a test key the one for the sandbox.
+       * Your webhook address, when it last accepted an event and its latest failure. Live and test keys each have their own.
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 401: The API key is missing or invalid.
@@ -3145,7 +3145,7 @@ export function createResources(transport: Transport) {
       /**
        * Set your webhook address (`POST /v1/webhooks`).
        *
-       * Meito posts an event to this address when a product or its stock changes in a store, when a WooCommerce, PrestaShop or eBay store gets an order (a Shopify store too, once it lets Meito read its orders), when a change you asked for is applied or fails, and when a stock sync stops by itself. A workspace has one address for live keys and one for test keys; delete the current one to use another. The answer holds the signing secret, shown only once. Shopify and WooCommerce tell Meito of a change, usually within a minute or two. PrestaShop and eBay stores do not, so Meito checks them about every half hour. Other stores' changes arrive when Meito next reads them.
+       * Sends events to your server: when a product or its stock changes, when a WooCommerce, PrestaShop or eBay store gets an order, when a change you applied is done or fails, and when a stock sync stops by itself. The answer holds the signing secret, shown only once. One address for live keys and one for test keys: delete it to use another. Shopify and WooCommerce events usually arrive within a minute or two, PrestaShop and eBay ones within about half an hour.
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 400: The request is invalid. See invalid_fields.
@@ -3184,7 +3184,7 @@ export function createResources(transport: Transport) {
       /**
        * List API keys (`GET /v1/keys`).
        *
-       * Lists the workspace's keys of the same mode as the calling key, including revoked ones. Secrets are never returned.
+       * Your keys of the same mode as the calling key, revoked ones included. Secrets are never returned.
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 401: The API key is missing or invalid.
@@ -3198,7 +3198,7 @@ export function createResources(transport: Transport) {
       /**
        * Create an API key (`POST /v1/keys`).
        *
-       * Creates a key of the same mode as the calling key; a test key cannot create a live one. Store the secret when it is returned: it is shown only in this response.
+       * Creates a key of the same mode as the calling key. Store the secret: it is shown only here.
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 400: The request is invalid. See invalid_fields.
@@ -3216,7 +3216,7 @@ export function createResources(transport: Transport) {
       /**
        * Revoke an API key (`POST /v1/keys/revoke`).
        *
-       * Revokes a key of the same mode as the calling key; it stops working at once. Revoking a revoked key returns it unchanged. A key may revoke itself.
+       * Stops a key of the same mode at once. A key may revoke itself.
        *
        * Fails with a `MeitoError` whose `status` is:
        * - 400: The request is invalid. See invalid_fields.
