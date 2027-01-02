@@ -2209,7 +2209,7 @@ export type BillingReadResponse = {
     not_charged: number;
   };
   item_writes: {
-    /** Items of live changes applied this UTC month on charged stores, whichever period is read. */
+    /** Items of live changes applied this UTC month on charged stores, whichever period is read. Undo is not counted. */
     used: number;
     /** 500 without a card; null with one, or while billing has not started. */
     limit: number | null;
